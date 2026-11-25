@@ -2164,6 +2164,21 @@ function Skada:PLAYER_REGEN_DISABLED()
 	self:HideCombatSummary()
 end
 
+function Skada:PLAYER_REGEN_ENABLED()
+	-- Combat snapshots can stay secret through the transition. Drop cached
+	-- session views and force the next update to recompute column visibility.
+	self.NativeAPI:InvalidateCache()
+	for _, win in ipairs(self:GetWindows()) do
+		if win.metadata then
+			win.metadata.wasSecretValues = nil
+			win.metadata.ordersort = nil
+			win.metadata.percentAvailable = false
+		end
+		win.changed = true
+	end
+	self:UpdateDisplay(true)
+end
+
 function Skada:ShouldShowCombatSummary(set)
 	local scope = self.db.profile.combatsummaryscope or "boss"
 	if scope == "group" then
@@ -3861,6 +3876,7 @@ function Skada:OnEnable()
 	self:RegisterEvent("DAMAGE_METER_CURRENT_SESSION_UPDATED")
 	self:RegisterEvent("DAMAGE_METER_RESET")
 	self:RegisterEvent("PLAYER_REGEN_DISABLED")
+	self:RegisterEvent("PLAYER_REGEN_ENABLED")
 
 	-- Test session types to find correct values
 	self.NativeAPI:TestSessionTypes()
