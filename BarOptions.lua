@@ -555,11 +555,11 @@ local function AddDisplayOptions(win, options)
 			showlenses = {
 				type="toggle",
 				name=L["Lens switcher"],
-				desc=L["Show the Rank / Compare / Timeline / Ledger strip above the bars."],
+				desc=L["Optional experimental strip above the bars. Leave off for the compact title and pinned inspector."],
 				order=0.6,
-				get=function() return db.showlenses ~= false end,
+				get=function() return db.showlenses == true end,
 				set=function()
-					db.showlenses = (db.showlenses == false)
+					db.showlenses = db.showlenses ~= true
 					Skada:ApplySettings()
 				end,
 			},

@@ -560,7 +560,7 @@ local function setLensActive(frame, key)
 end
 
 local function switchLens(win, key)
-	if not win or not win.db or win.db.showlenses == false then return end
+	if not win or not win.db or win.db.showlenses ~= true then return end
 	local frame = win.bargroup
 	if key == "rank" then
 		local mode = win._lensRankMode
@@ -1152,7 +1152,7 @@ function mod:Layout(win)
 	frame:SetWidth(p.barwidth or 470)
 	frame:SetHeight(p.background.height or 300)
 	if frame.button then frame.button:SetHeight(p.title.height or 30) end
-	local lensVisible = p.showlenses ~= false
+	local lensVisible = p.showlenses == true
 	if frame.button then
 		frame.button:ClearAllPoints()
 		if lensVisible and frame.lens then
@@ -1219,7 +1219,7 @@ function mod:Layout(win)
 		if frame.lens then frame.lens:Hide() end
 	else
 		if frame.button then frame.button:Show() end
-		if frame.lens then frame.lens:SetShown(p.showlenses ~= false) end
+		if frame.lens then frame.lens:SetShown(p.showlenses == true) end
 	end
 end
 
@@ -1902,7 +1902,7 @@ refreshInspector = function(win)
 		end
 	end
 	local inspectorHeight = (frame:GetHeight() or 240) + (frame.button:GetHeight() or 30)
-		+ ((win.db.showlenses ~= false) and 30 or 0)
+		+ ((win.db.showlenses == true) and 30 or 0)
 	local maxRows = max(1, floor((inspectorHeight - 122 - 14) / 44))
 	local p = win.db
 	for i, row in ipairs(f.rows) do
