@@ -1394,12 +1394,12 @@ local function ensureInspector(frame)
 		edgeSize = 1,
 	})
 	f.kicker = f:CreateFontString(nil, "OVERLAY")
-	f.kicker:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -10)
+	f.kicker:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -7)
 	f.icon = f:CreateTexture(nil, "ARTWORK")
-	f.icon:SetSize(40, 40)
-	f.icon:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -27)
+	f.icon:SetSize(32, 32)
+	f.icon:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -21)
 	f.name = f:CreateFontString(nil, "OVERLAY")
-	f.name:SetPoint("TOPLEFT", f.icon, "TOPRIGHT", 9, 3)
+	f.name:SetPoint("TOPLEFT", f.icon, "TOPRIGHT", 8, 2)
 	f.name:SetPoint("RIGHT", f, "RIGHT", -34, 0)
 	f.name:SetJustifyH("LEFT")
 	f.sub = f:CreateFontString(nil, "OVERLAY")
@@ -1417,6 +1417,9 @@ local function ensureInspector(frame)
 		local win = f.win
 		if win then
 			win._inspector = nil
+			win._inspectorB = nil
+			win._inspectorActive = nil
+			win._inspectorTab = nil
 			if win.bargroup then
 				for _, r in ipairs(win.bargroup.rows or {}) do
 					if r.pinMark then r.pinMark:Hide() end
@@ -1425,9 +1428,68 @@ local function ensureInspector(frame)
 		end
 		f:Hide()
 	end)
+	f.aButton = CreateFrame("Button", nil, f)
+	f.aButton:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	f.aButton:SetPoint("TOPRIGHT", f, "TOPRIGHT", -30, 0)
+	f.aButton:SetHeight(58)
+	f.aActive = f:CreateTexture(nil, "ARTWORK")
+	f.aActive:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	f.aActive:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, -58)
+	f.aActive:SetWidth(2)
+	f.aActive:SetColorTexture(0.55, 0.92, 1.00, 0.85)
+	f.aActive:Hide()
+	f.aButton:SetScript("OnClick", function()
+		local win = f.win
+		if win and win._inspector then
+			win._inspectorActive = "a"
+			refreshInspector(win)
+		end
+	end)
+	f.bStrip = CreateFrame("Button", nil, f)
+	f.bStrip:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -60)
+	f.bStrip:SetPoint("TOPRIGHT", f, "TOPRIGHT", -28, -60)
+	f.bStrip:SetHeight(28)
+	f.bStrip.bg = f.bStrip:CreateTexture(nil, "BACKGROUND")
+	f.bStrip.bg:SetAllPoints()
+	f.bStrip.bg:SetColorTexture(0.35, 0.78, 0.90, 0.07)
+	f.bStrip.icon = f.bStrip:CreateTexture(nil, "ARTWORK")
+	f.bStrip.icon:SetSize(20, 20)
+	f.bStrip.icon:SetPoint("LEFT", f.bStrip, "LEFT", 4, 0)
+	f.bStrip.name = f.bStrip:CreateFontString(nil, "OVERLAY")
+	f.bStrip.name:SetFont(fontPath(frame.win and frame.win.db.barfont, "ABF"), 11, "")
+	f.bStrip.name:SetPoint("LEFT", f.bStrip.icon, "RIGHT", 6, 0)
+	f.bStrip.name:SetPoint("RIGHT", f.bStrip, "RIGHT", -48, 0)
+	f.bStrip.name:SetJustifyH("LEFT")
+	f.bStrip.value = f.bStrip:CreateFontString(nil, "OVERLAY")
+	f.bStrip.value:SetFont(fontPath(frame.win and frame.win.db.barfont, "ABF"), 10, "")
+	f.bStrip.value:SetPoint("RIGHT", f.bStrip, "RIGHT", -22, 0)
+	f.bStrip.value:SetWidth(48)
+	f.bStrip.value:SetJustifyH("RIGHT")
+	f.bStrip.clear = CreateFrame("Button", nil, f.bStrip)
+	f.bStrip.clear:SetSize(18, 18)
+	f.bStrip.clear:SetPoint("RIGHT", f.bStrip, "RIGHT", -2, 0)
+	f.bStrip.clear.text = f.bStrip.clear:CreateFontString(nil, "OVERLAY")
+	f.bStrip.clear.text:SetFont(fontPath(frame.win and frame.win.db.barfont, "ABF"), 13, "")
+	f.bStrip.clear.text:SetPoint("CENTER")
+	f.bStrip.clear.text:SetText("×")
+	f.bStrip.clear:SetScript("OnClick", function()
+		local win = f.win
+		if win then
+			win._inspectorB = nil
+			win._inspectorActive = "a"
+			refreshInspector(win)
+		end
+	end)
+	f.bStrip:SetScript("OnClick", function()
+		local win = f.win
+		if win and win._inspector then
+			win._inspectorActive = "b"
+			refreshInspector(win)
+		end
+	end)
 	f.tabs = CreateFrame("Frame", nil, f)
-	f.tabs:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -75)
-	f.tabs:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -75)
+	f.tabs:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -92)
+	f.tabs:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -92)
 	f.tabs:SetHeight(28)
 	f.tabButtons = {}
 	for _, key in ipairs({ "spells", "targets" }) do
@@ -1443,6 +1505,10 @@ local function ensureInspector(frame)
 		b.text:SetFont(fontPath(frame.win and frame.win.db.columnheaderfont or "Marcellus", "Marcellus"), 10, "")
 		b.text:SetPoint("CENTER", b, "CENTER", 0, 0)
 		b.text:SetText(key == "spells" and L["Spells"] or L["Targets"])
+		b.bg = b:CreateTexture(nil, "BACKGROUND")
+		b.bg:SetAllPoints()
+		b.bg:SetColorTexture(0.35, 0.78, 0.90, 0.12)
+		b.bg:Hide()
 		b.line = b:CreateTexture(nil, "ARTWORK")
 		b.line:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 6, 0)
 		b.line:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -6, 0)
@@ -1453,30 +1519,35 @@ local function ensureInspector(frame)
 		b:SetScript("OnClick", function()
 			local win = f.win
 			if win and win._inspector then
-				win._inspector.tab = key
+				win._inspectorTab = key
 				refreshInspector(win)
 			end
 		end)
 		f.tabButtons[key] = b
 	end
 	f.body = CreateFrame("Frame", nil, f)
-	f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -106)
+	f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -122)
 	f.body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	f.rows = {}
 	for i = 1, 12 do
 		local row = CreateFrame("Frame", nil, f.body)
-		row:SetHeight(38)
-		row:SetPoint("TOPLEFT", f.body, "TOPLEFT", 10, -(i - 1) * 40)
-		row:SetPoint("TOPRIGHT", f.body, "TOPRIGHT", -10, -(i - 1) * 40)
+		row:SetHeight(42)
+		row:SetPoint("TOPLEFT", f.body, "TOPLEFT", 10, -(i - 1) * 44)
+		row:SetPoint("TOPRIGHT", f.body, "TOPRIGHT", -10, -(i - 1) * 44)
 		row.fill = row:CreateTexture(nil, "ARTWORK")
-		row.fill:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -2)
-		row.fill:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 2)
+		row.fill:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -4)
+		row.fill:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 4)
 		row.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
+		row.fillB = row:CreateTexture(nil, "OVERLAY")
+		row.fillB:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 1)
+		row.fillB:SetHeight(3)
+		row.fillB:SetTexture("Interface\\Buttons\\WHITE8X8")
+		row.fillB:Hide()
 		row.icon = row:CreateTexture(nil, "OVERLAY")
-		row.icon:SetSize(25, 25)
-		row.icon:SetPoint("LEFT", row, "LEFT", 0, 0)
+		row.icon:SetSize(24, 24)
+		row.icon:SetPoint("LEFT", row, "LEFT", 6, 0)
 		row.name = row:CreateFontString(nil, "OVERLAY")
-		row.name:SetPoint("LEFT", row.icon, "RIGHT", 7, 0)
+		row.name:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
 		row.name:SetPoint("RIGHT", row, "RIGHT", -64, 0)
 		row.name:SetJustifyH("LEFT")
 		row.value = row:CreateFontString(nil, "OVERLAY")
@@ -1487,6 +1558,16 @@ local function ensureInspector(frame)
 		row.pct:SetPoint("RIGHT", row, "RIGHT", 0, 0)
 		row.pct:SetWidth(38)
 		row.pct:SetJustifyH("RIGHT")
+		row.bValue = row:CreateFontString(nil, "OVERLAY")
+		row.bValue:SetPoint("RIGHT", row, "RIGHT", -54, 0)
+		row.bValue:SetWidth(50)
+		row.bValue:SetJustifyH("RIGHT")
+		row.bValue:Hide()
+		row.delta = row:CreateFontString(nil, "OVERLAY")
+		row.delta:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+		row.delta:SetWidth(48)
+		row.delta:SetJustifyH("RIGHT")
+		row.delta:Hide()
 		row:SetScript("OnEnter", function(self)
 			if self.data then
 				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -1531,6 +1612,13 @@ styleInspector = function(win, frame, p)
 	f.sub:SetTextColor((p.valuetextcolor or p.labelcolor).r, (p.valuetextcolor or p.labelcolor).g, (p.valuetextcolor or p.labelcolor).b, 0.9)
 	f.close.text:SetFont(fontPath(p.barfont, "ABF"), 16, "")
 	f.close.text:SetTextColor((p.title.textcolor or p.labelcolor).r, (p.title.textcolor or p.labelcolor).g, (p.title.textcolor or p.labelcolor).b, 0.8)
+	f.aActive:SetColorTexture((p.valuetextcolor or p.labelcolor).r, (p.valuetextcolor or p.labelcolor).g, (p.valuetextcolor or p.labelcolor).b, 0.85)
+	f.bStrip.name:SetFont(fontPath(p.barfont, "ABF"), 11, "")
+	f.bStrip.name:SetTextColor((p.labelcolor or p.title.textcolor).r, (p.labelcolor or p.title.textcolor).g, (p.labelcolor or p.title.textcolor).b, 1)
+	f.bStrip.value:SetFont(fontPath(p.barfont, "ABF"), 10, "")
+	f.bStrip.value:SetTextColor((p.valuetextcolor or p.labelcolor).r, (p.valuetextcolor or p.labelcolor).g, (p.valuetextcolor or p.labelcolor).b, 0.9)
+	f.bStrip.clear.text:SetFont(fontPath(p.barfont, "ABF"), 13, "")
+	f.bStrip.clear.text:SetTextColor((p.title.textcolor or p.labelcolor).r, (p.title.textcolor or p.labelcolor).g, (p.title.textcolor or p.labelcolor).b, 0.7)
 	for _, key in ipairs({ "spells", "targets" }) do
 		local b = f.tabButtons[key]
 		b.text:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), 10, "")
@@ -1539,9 +1627,13 @@ styleInspector = function(win, frame, p)
 		row.name:SetFont(fontPath(p.barfont, "ABF"), min(13, p.barfontsize or 13), p.barfontflags or "")
 		row.value:SetFont(fontPath(p.barfont, "ABF"), min(12, p.barfontsize or 13), p.barfontflags or "")
 		row.pct:SetFont(fontPath(p.barfont, "ABF"), min(11, p.barfontsize or 13), p.barfontflags or "")
+		row.bValue:SetFont(fontPath(p.barfont, "ABF"), min(11, p.barfontsize or 13), p.barfontflags or "")
+		row.delta:SetFont(fontPath(p.barfont, "ABF"), min(11, p.barfontsize or 13), p.barfontflags or "")
 		row.name:SetTextColor((p.labelcolor or p.title.textcolor).r, (p.labelcolor or p.title.textcolor).g, (p.labelcolor or p.title.textcolor).b, 1)
 		row.value:SetTextColor((p.valuetextcolor or p.labelcolor).r, (p.valuetextcolor or p.labelcolor).g, (p.valuetextcolor or p.labelcolor).b, 1)
 		row.pct:SetTextColor((p.columnheadertextcolor or p.labelcolor).r, (p.columnheadertextcolor or p.labelcolor).g, (p.columnheadertextcolor or p.labelcolor).b, 0.9)
+		row.bValue:SetTextColor((p.columnheadertextcolor or p.labelcolor).r, (p.columnheadertextcolor or p.labelcolor).g, (p.columnheadertextcolor or p.labelcolor).b, 0.9)
+		row.delta:SetTextColor((p.columnheadertextcolor or p.labelcolor).r, (p.columnheadertextcolor or p.labelcolor).g, (p.columnheadertextcolor or p.labelcolor).b, 0.9)
 	end
 	f.empty:SetFont(fontPath(p.barfont, "ABF"), 11, "")
 	f.empty:SetTextColor((p.columnheadertextcolor or p.labelcolor).r, (p.columnheadertextcolor or p.labelcolor).g, (p.columnheadertextcolor or p.labelcolor).b, 0.6)
@@ -1581,10 +1673,155 @@ local function buildInspectorRows(win, state, tab)
 	return rows
 end
 
+local function inspectorSub(state)
+	local sub = ""
+	if state and state.valueText1 ~= nil then
+		local ok, text = pcall(string.format, "%s", state.valueText1)
+		if ok then sub = text end
+	end
+	if state and state.valueText2 ~= nil then
+		local ok, text = pcall(string.format, "%s · %s DPS", sub, state.valueText2)
+		if ok then sub = text end
+	end
+	return sub
+end
+
+local function inspectorKey(data, index)
+	local spellid = data.spellid
+	if type(spellid) == "number" and not issecretvalue(spellid) and spellid > 0 then
+		return "spell:" .. spellid
+	end
+	local label = data.label
+	if type(label) == "string" and not issecretvalue(label) then
+		return "name:" .. label
+	end
+	local id = data.id
+	if (type(id) == "number" or type(id) == "string") and not issecretvalue(id) then
+		return "id:" .. tostring(id)
+	end
+	return "order:" .. index
+end
+
+local function mergeInspectorRows(aRows, bRows)
+	local entries, byKey = {}, {}
+	for i, data in ipairs(aRows) do
+		local key = inspectorKey(data, i)
+		local entry = byKey[key]
+		if not entry then
+			entry = { a = data, label = data.label, order = #entries + 1 }
+			byKey[key] = entry
+			entries[#entries + 1] = entry
+		end
+	end
+	for i, data in ipairs(bRows) do
+		local key = inspectorKey(data, i)
+		local entry = byKey[key]
+		if entry then
+			entry.b = data
+		else
+			entry = { b = data, label = data.label, order = #entries + 1 }
+			byKey[key] = entry
+			entries[#entries + 1] = entry
+		end
+	end
+	table.sort(entries, function(x, y)
+		local xv = (x.a and x.a.value) or 0
+		local yv = (y.a and y.a.value) or 0
+		local xb = (x.b and x.b.value) or 0
+		local yb = (y.b and y.b.value) or 0
+		if type(xb) ~= "number" or issecretvalue(xb) then xb = 0 end
+		if type(yb) ~= "number" or issecretvalue(yb) then yb = 0 end
+		if type(xv) == "number" and not issecretvalue(xv)
+			and type(yv) == "number" and not issecretvalue(yv) then
+			xv = max(xv, xb)
+			yv = max(yv, yb)
+			if xv == yv then return x.order < y.order end
+			return xv > yv
+		end
+		return x.order < y.order
+	end)
+	return entries
+end
+
+local function inspectorDelta(a, b)
+	local av, bv = a and a.value, b and b.value
+	if type(av) == "number" and type(bv) == "number"
+		and not issecretvalue(av) and not issecretvalue(bv) then
+		local delta = av - bv
+		if math.abs(delta) < 0.5 then return "0" end
+		return (delta > 0 and "+" or "-") .. Skada:FormatNumber(math.abs(delta))
+	end
+	return ""
+end
+
+local function layoutInspectorRow(row, compare)
+	row.name:ClearAllPoints()
+	row.value:ClearAllPoints()
+	row.bValue:ClearAllPoints()
+	row.delta:ClearAllPoints()
+	row.pct:ClearAllPoints()
+	if compare then
+		row.name:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
+		row.name:SetPoint("RIGHT", row, "RIGHT", -170, 0)
+		row.value:SetPoint("RIGHT", row, "RIGHT", -112, 0)
+		row.value:SetWidth(52)
+		row.bValue:SetPoint("RIGHT", row, "RIGHT", -58, 0)
+		row.bValue:SetWidth(52)
+		row.delta:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+		row.delta:SetWidth(50)
+		row.pct:Hide()
+		row.bValue:Show()
+		row.delta:Show()
+	else
+		row.name:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
+		row.name:SetPoint("RIGHT", row, "RIGHT", -64, 0)
+		row.value:SetPoint("RIGHT", row, "RIGHT", -42, 0)
+		row.value:SetWidth(58)
+		row.pct:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+		row.pct:SetWidth(38)
+		row.pct:Show()
+		row.bValue:Hide()
+		row.delta:Hide()
+	end
+end
+
+local function refreshInspectorState(win, state)
+	if not state or issecretvalue(state.id) then return end
+	for _, data in ipairs(win.dataset or {}) do
+		if data.id == state.id then
+			state.source = data.source or state.source
+			state.sourceGUID = data.sourceGUID or state.sourceGUID
+			state.sourceCreatureID = data.sourceCreatureID or state.sourceCreatureID
+			state.isLocalPlayer = data.isLocalPlayer
+			state.class = data.class or state.class
+			state.valueText1 = data.valueText1
+			state.valueText2 = data.valueText2
+			return
+		end
+	end
+end
+
+local function updateInspectorMarks(win)
+	local a, b = win._inspector, win._inspectorB
+	for _, row in ipairs(win.bargroup and win.bargroup.rows or {}) do
+		if row.pinMark then
+			local isA = a and not issecretvalue(a.id) and not issecretvalue(row.id) and row.id == a.id
+			local isB = b and not issecretvalue(b.id) and not issecretvalue(row.id) and row.id == b.id
+			row.pinMark:SetShown((isA or isB) and true or false)
+			if isA then
+				row.pinMark:SetColorTexture(0.55, 0.92, 1.00, 0.9)
+			elseif isB then
+				row.pinMark:SetColorTexture(1.00, 0.72, 0.30, 0.9)
+			end
+		end
+	end
+end
+
 refreshInspector = function(win)
 	local frame = win and win.bargroup
-	local state = win and win._inspector
-	if not frame or not state then
+	local a = win and win._inspector
+	local b = win and win._inspectorB
+	if not frame or not a then
 		if frame and frame.inspector then frame.inspector:Hide() end
 		return
 	end
@@ -1594,85 +1831,151 @@ refreshInspector = function(win)
 	end
 	local f = ensureInspector(frame)
 	f.win = win
+	local active = win._inspectorActive
+	if active ~= "a" and active ~= "b" then
+		active = b and "b" or "a"
+		win._inspectorActive = active
+	end
+	local tab = win._inspectorTab or a.tab
+	if tab == "targets" and not win.metadata.click2 then tab = "spells" end
+	if tab == "spells" and not win.metadata.click1 then tab = "targets" end
+	if not tab then tab = win.metadata.click1 and "spells" or "targets" end
+	win._inspectorTab = tab
+	refreshInspectorState(win, a)
+	refreshInspectorState(win, b)
+	local compare = b ~= nil
+	f:SetWidth(compare and 374 or 300)
 	styleInspector(win, frame, win.db)
-	if not state.tab then state.tab = win.metadata.click1 and "spells" or "targets" end
-	if state.tab == "targets" and not win.metadata.click2 then state.tab = "spells" end
-	if state.tab == "spells" and not win.metadata.click1 then state.tab = "targets" end
-	-- Keep the source current when the selected segment refreshes the row.
-	if not issecretvalue(state.id) then
-		for _, data in ipairs(win.dataset or {}) do
-			if data.id == state.id then
-				state.source = data.source or state.source
-				state.sourceGUID = data.sourceGUID or state.sourceGUID
-				state.sourceCreatureID = data.sourceCreatureID or state.sourceCreatureID
-				state.isLocalPlayer = data.isLocalPlayer
-				state.class = data.class or state.class
-				state.valueText1 = data.valueText1
-				state.valueText2 = data.valueText2
-				break
+	-- Primary player header
+	inspectorIcon(f.icon, a)
+	local aName = a.label or ""
+	if compare and type(aName) == "string" and not issecretvalue(aName) then
+		local ok, text = pcall(string.format, "A · %s", aName)
+		if ok then aName = text end
+	end
+	f.name:SetText(aName)
+	f.sub:SetText(inspectorSub(a))
+	f.aActive:SetShown(active == "a")
+	f.kicker:SetText(compare and L["PINNED PLAYERS"] or L["PINNED PLAYER"])
+	-- Second slot
+	local strip = f.bStrip
+	strip:Show()
+	if b then
+		inspectorIcon(strip.icon, b)
+		local ok, text = pcall(string.format, "B · %s", b.label or "")
+		strip.name:SetText(ok and text or "B")
+		strip.value:SetText(b.valueText1 or "")
+		strip.clear:Show()
+		strip.bg:SetColorTexture(0.35, 0.78, 0.90, active == "b" and 0.16 or 0.06)
+	else
+		inspectorIcon(strip.icon, {})
+		strip.name:SetText(L["+ Compare"])
+		strip.value:SetText("")
+		strip.clear:Hide()
+		strip.bg:SetColorTexture(0.35, 0.78, 0.90, active == "b" and 0.16 or 0.04)
+	end
+	for _, key in ipairs({ "spells", "targets" }) do
+		local tabButton = f.tabButtons[key]
+		local available = (key == "spells" and win.metadata.click1) or (key == "targets" and win.metadata.click2)
+		tabButton:SetShown(available and true or false)
+		tabButton._active = key == tab
+		tabButton.text:SetTextColor(tabButton._active and 0.92 or 0.51, tabButton._active and 1.00 or 0.67, tabButton._active and 1.00 or 0.73, tabButton._active and 1 or 0.8)
+		if tabButton.bg then tabButton.bg:SetShown(tabButton._active) end
+		tabButton.line:SetShown(tabButton._active)
+	end
+	local aRows = buildInspectorRows(win, a, tab)
+	local entries
+	if compare then
+		entries = mergeInspectorRows(aRows, buildInspectorRows(win, b, tab))
+	else
+		entries = {}
+		for i, data in ipairs(aRows) do
+			entries[#entries + 1] = { a = data, label = data.label, order = i }
+		end
+	end
+	local maxvalue = 1
+	for _, entry in ipairs(entries) do
+		for _, data in ipairs({ entry.a, entry.b }) do
+			if data and type(data.value) == "number" and not issecretvalue(data.value) then
+				maxvalue = max(maxvalue, data.value)
 			end
 		end
 	end
-	local class = state.class
-	local coord = type(class) == "string" and not issecretvalue(class) and classIconCoords[class]
-	if coord then
-		f.icon:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes")
-		f.icon:SetTexCoord(coord[1], coord[2], coord[3], coord[4])
-	else
-		f.icon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
-		f.icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
-	end
-	f.name:SetText(state.label or "")
-	local sub = ""
-	if state.valueText1 ~= nil then
-		local ok, text = pcall(string.format, "%s", state.valueText1)
-		if ok then sub = text end
-	end
-	if state.valueText2 ~= nil then
-		local ok, text = pcall(string.format, "%s · %s DPS", sub, state.valueText2)
-		if ok then sub = text end
-	end
-	f.sub:SetText(sub)
-	for _, key in ipairs({ "spells", "targets" }) do
-		local b = f.tabButtons[key]
-		local available = (key == "spells" and win.metadata.click1) or (key == "targets" and win.metadata.click2)
-		b:SetShown(available and true or false)
-		b._active = key == state.tab
-		b.text:SetTextColor(b._active and 0.92 or 0.51, b._active and 1.00 or 0.67, b._active and 1.00 or 0.73, b._active and 1 or 0.8)
-		b.line:SetShown(b._active)
-	end
-	local rows = buildInspectorRows(win, state, state.tab)
-	local p = win.db
 	local inspectorHeight = (frame:GetHeight() or 240) + (frame.button:GetHeight() or 30)
 		+ ((win.db.showlenses ~= false) and 30 or 0)
-	local maxRows = max(1, floor((inspectorHeight - 128) / 40))
+	local maxRows = max(1, floor((inspectorHeight - 122 - 14) / 44))
+	local p = win.db
 	for i, row in ipairs(f.rows) do
-		local data = rows[i]
-		if data and i <= maxRows then
+		local entry = entries[i]
+		local data = entry and (entry.a or entry.b)
+		if entry and data and i <= maxRows then
+			layoutInspectorRow(row, compare)
 			row.data = data
 			inspectorIcon(row.icon, data)
-			row.name:SetText(data.label or "")
-			row.value:SetText(data.valueText1 or data.valuetext or "")
-			row.pct:SetText(data.valueText3 or "")
-			local maxvalue = frame.win and frame.win.metadata and frame.win.metadata.maxvalue or 1
-			local value = data.value
-			local ratio = 0
-			if type(value) == "number" and not issecretvalue(value) then
-				ratio = min(1, value / max(1, maxvalue))
+			row.name:SetText(entry.label or data.label or "")
+			if compare then
+				row.value:SetText(entry.a and (entry.a.valueText1 or entry.a.valuetext) or "—")
+				row.bValue:SetText(entry.b and (entry.b.valueText1 or entry.b.valuetext) or "—")
+				local delta = inspectorDelta(entry.a, entry.b)
+				row.delta:SetText(delta)
+				if delta ~= "" and not issecretvalue(delta) then
+					if string.sub(delta, 1, 1) == "+" then
+						row.delta:SetTextColor(0.52, 0.88, 0.58)
+					elseif string.sub(delta, 1, 1) == "-" then
+						row.delta:SetTextColor(0.95, 0.48, 0.42)
+					else
+						row.delta:SetTextColor(0.75, 0.82, 0.88)
+					end
+				end
+				local rA, gA, bA = 0.55, 0.78, 0.92
+				if entry.a then rA, gA, bA = getBarColor(entry.a, win, p) end
+				row.fill:SetColorTexture(rA, gA, bA, 0.28)
+				row.fillB:SetColorTexture(1.00, 0.72, 0.30, 0.62)
+				local rowWidth = row:GetWidth() or 300
+				local av = entry.a and entry.a.value
+				local bv = entry.b and entry.b.value
+				if type(av) == "number" and not issecretvalue(av) then
+					row.fill:SetWidth(max(4, rowWidth * min(1, av / maxvalue)))
+				else
+					row.fill:SetWidth(max(4, rowWidth * 0.25))
+				end
+				if type(bv) == "number" and not issecretvalue(bv) then
+					row.fillB:SetWidth(max(4, rowWidth * min(1, bv / maxvalue)))
+				else
+					row.fillB:SetWidth(max(4, rowWidth * 0.15))
+				end
+				row.fillB:Show()
+				row.pct:Hide()
 			else
-				ratio = max(0.08, 1 - (i - 1) * 0.07)
+				row.value:SetText(data.valueText1 or data.valuetext or "")
+				row.pct:SetText(data.valueText3 or "")
+				row.fillB:Hide()
+				local value = data.value
+				local ratio = 0
+				if type(value) == "number" and not issecretvalue(value) then
+					ratio = min(1, value / max(1, maxvalue))
+				else
+					ratio = max(0.08, 1 - (i - 1) * 0.07)
+				end
+				row.fill:SetWidth(max(4, (row:GetWidth() or 200) * ratio))
+				local r, g, b2, aa = getBarColor(data, win, p)
+				row.fill:SetColorTexture(r, g, b2, 0.32)
 			end
-			row.fill:SetWidth(max(4, (row:GetWidth() or 200) * ratio))
-			local r, g, b, a = getBarColor(data, win, p)
-			row.fill:SetColorTexture(r, g, b, 0.32)
 			row:Show()
 		else
 			row.data = nil
+			row.fillB:Hide()
 			row:Hide()
 		end
 	end
-	f.empty:SetShown(#rows == 0)
+	f.empty:SetShown(#entries == 0)
 	f.empty:SetText(L["No details available"])
+	if compare then
+		f.footer:SetText(L["A/B: click a header to choose a slot · Shift-click for full view"])
+	else
+		f.footer:SetText(L["Click another row to compare · Shift-click for full view"])
+	end
+	updateInspectorMarks(win)
 	f:Show()
 end
 
@@ -1691,15 +1994,28 @@ pinInspector = function(win, row)
 		valueText2 = data and data.valueText2,
 		tab = win.metadata.click1 and "spells" or "targets",
 	}
-	win._inspector = state
-	if win.bargroup then
-		for _, r in ipairs(win.bargroup.rows or {}) do
-			if r.pinMark then
-				local pinned = not issecretvalue(r.id) and not issecretvalue(state.id) and r.id == state.id
-				r.pinMark:SetShown(pinned)
-			end
+	local a, b = win._inspector, win._inspectorB
+	if not a then
+		win._inspector = state
+		win._inspectorB = nil
+		win._inspectorActive = "a"
+	elseif not b then
+		if not issecretvalue(a.id) and not issecretvalue(state.id) and a.id == state.id then
+			win._inspectorActive = "a"
+		else
+			win._inspectorB = state
+			win._inspectorActive = "b"
 		end
+	elseif not issecretvalue(a.id) and not issecretvalue(state.id) and a.id == state.id then
+		win._inspectorActive = "a"
+	elseif not issecretvalue(b.id) and not issecretvalue(state.id) and b.id == state.id then
+		win._inspectorActive = "b"
+	elseif win._inspectorActive == "a" then
+		win._inspector = state
+	else
+		win._inspectorB = state
 	end
+	if not win._inspectorTab then win._inspectorTab = state.tab end
 	refreshInspector(win)
 end
 
