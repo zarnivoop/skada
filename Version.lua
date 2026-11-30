@@ -1,6 +1,17 @@
 local _, Skada = ...
 Skada.versions = {
 	{
+		id = "2.10.2",
+		title = "Skada 2.10.2",
+		message = "Column and combat display fixes",
+		changes = {
+			"Restored configured columns when single-value mode was still enabled",
+			"Single-value text now keeps DPS and percent text when values are secret",
+			"Combat end now clears stale secret state and refreshes the columns",
+			"Wide combined values no longer overflow the bar row",
+		}
+	},
+	{
 		id = "2.10.1",
 		title = "Skada 2.10.1",
 		message = "Column toggle fixes",

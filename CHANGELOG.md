@@ -1,3 +1,10 @@
+## 2.10.2
+Column and combat display fixes
+- Restored configured columns when single-value mode was still enabled
+- Single-value text now keeps DPS and percent text when values are secret
+- Combat end now clears stale secret state and refreshes the columns
+- Wide combined values no longer overflow the bar row
+
 ## 2.10.1
 Column toggle fixes
 - Turning a per-mode column on or off now restores separate columns when single-value mode is enabled
