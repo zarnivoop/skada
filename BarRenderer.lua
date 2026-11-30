@@ -395,6 +395,12 @@ local function createRow(frame)
 	row.separator:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
 	row.separator:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, 0)
 	row.separator:Hide()
+	row.pinMark = row:CreateTexture(nil, "OVERLAY")
+	row.pinMark:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+	row.pinMark:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
+	row.pinMark:SetWidth(2)
+	row.pinMark:SetColorTexture(0.55, 0.92, 1.00, 0.9)
+	row.pinMark:Hide()
 	row:EnableMouse(true)
 	return row
 end
@@ -516,6 +522,206 @@ local function applyTitleAndActions(win, frame, p)
 	updateTitleHover(frame)
 end
 
+local LENS_ORDER = { "rank", "compare", "timeline", "ledger" }
+local LENS_LABEL = {
+	rank = "Rank",
+	compare = "Compare",
+	timeline = "Timeline",
+	ledger = "Ledger",
+}
+
+local function findModeByName(name)
+	for _, mode in ipairs(Skada:GetModes()) do
+		if mode:GetName() == name then return mode end
+	end
+	return nil
+end
+
+local function setLensActive(frame, key)
+	if not frame or not frame.lens then return end
+	for _, lensKey in ipairs(LENS_ORDER) do
+		local button = frame.lens.buttons[lensKey]
+		if button then
+			local active = lensKey == key
+			button._active = active
+			if button.text then button.text:SetTextColor(active and 0.92 or 0.51, active and 1.00 or 0.67, active and 1.00 or 0.73, active and 1 or 0.8) end
+			if button.activeBg then button.activeBg:SetShown(active) end
+			if button.line then button.line:SetShown(active) end
+		end
+	end
+end
+
+local function switchLens(win, key)
+	if not win or not win.db then return end
+	local frame = win.bargroup
+	if key == "rank" then
+		local mode = win._lensRankMode
+		if not mode then
+			mode = win.selectedmode or findModeByName(L["Damage"])
+		end
+		if mode then win:DisplayMode(mode) end
+		win._lens = "rank"
+	elseif key == "compare" then
+		if win.selectedmode and win.selectedmode:GetName() ~= L["Compare"] then
+			win._lensRankMode = win.selectedmode
+		end
+		local mode = findModeByName(L["Compare"])
+		if not mode then return end
+		win:DisplayMode(mode)
+		win._lens = "compare"
+	elseif key == "timeline" then
+		if win.selectedmode and win.selectedmode:GetName() ~= L["Compare"] then
+			win._lensRankMode = win.selectedmode
+		end
+		win:DisplaySets()
+		win._lens = "timeline"
+	elseif key == "ledger" then
+		win._lens = "ledger"
+		win:SwitchDisplay("ledger")
+		return
+	end
+	setLensActive(frame, win._lens or "rank")
+end
+
+local function startLensPeek(frame)
+	if frame._peek then return end
+	local win = frame.win
+	if not win or InCombatLockdown() then return end
+	local compare = findModeByName(L["Compare"])
+	if not compare or win.selectedmode == compare then return end
+	frame._peek = { lens = win._lens or "rank", mode = win.selectedmode }
+	win:DisplayMode(compare)
+	win._lens = "compare"
+	setLensActive(frame, "compare")
+end
+
+local function stopLensPeek(frame)
+	local peek = frame._peek
+	if not peek then return end
+	frame._peek = nil
+	local win = frame.win
+	if not win then return end
+	if peek.mode then
+		win:DisplayMode(peek.mode)
+	elseif peek.lens == "timeline" then
+		win:DisplaySets()
+	end
+	win._lens = peek.lens
+	setLensActive(frame, peek.lens)
+end
+
+local function updateLensPeek(frame)
+	local lens = frame.lens
+	if not lens or not lens.buttons.compare then return end
+	local hover = lens.buttons.compare:IsMouseOver()
+	if frame._peek then
+		if not IsAltKeyDown() or not hover or InCombatLockdown() then
+			stopLensPeek(frame)
+		end
+	elseif hover and IsAltKeyDown() and not InCombatLockdown() then
+		startLensPeek(frame)
+	end
+end
+
+local function createLensBar(frame, win)
+	local lens = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+	lens:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 0)
+	lens:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, 0)
+	lens:SetHeight(30)
+	lens:SetFrameLevel((frame:GetFrameLevel() or 1) + 4)
+	lens.buttons = {}
+	local previous
+	for _, key in ipairs(LENS_ORDER) do
+		local button = CreateFrame("Button", nil, lens)
+		button:SetHeight(30)
+		button:SetWidth(82)
+		if previous then
+			button:SetPoint("LEFT", previous, "RIGHT", 0, 0)
+		else
+			button:SetPoint("LEFT", lens, "LEFT", 8, 0)
+		end
+		button.activeBg = button:CreateTexture(nil, "BACKGROUND")
+		button.activeBg:SetAllPoints()
+		button.activeBg:SetColorTexture(0.35, 0.78, 0.90, 0.10)
+		button.activeBg:Hide()
+		button.text = button:CreateFontString(nil, "OVERLAY")
+		button.text:SetPoint("CENTER", button, "CENTER", 0, 1)
+		button.text:SetText(L[LENS_LABEL[key]] or LENS_LABEL[key])
+		button.line = button:CreateTexture(nil, "ARTWORK")
+		button.line:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 8, 0)
+		button.line:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -8, 0)
+		button.line:SetHeight(2)
+		button.line:SetColorTexture(0.55, 0.92, 1.00, 0.85)
+		button.line:Hide()
+		button:SetScript("OnClick", function()
+			if key == "compare" and IsAltKeyDown() then
+				return
+			end
+			switchLens(win, key)
+		end)
+		button:SetScript("OnEnter", function(self)
+			self.text:SetTextColor(0.92, 1.00, 1.00, 1)
+			if key == "compare" then
+				GameTooltip:SetOwner(self, "ANCHOR_TOP")
+				GameTooltip:ClearLines()
+				GameTooltip:AddLine(L["Hold Alt to peek at Compare"])
+				GameTooltip:Show()
+			end
+		end)
+		button:SetScript("OnLeave", function(self)
+			GameTooltip:Hide()
+			setLensActive(frame, win._lens or "rank")
+		end)
+		lens.buttons[key] = button
+		previous = button
+	end
+	lens.hint = lens:CreateFontString(nil, "OVERLAY")
+	lens.hint:SetPoint("RIGHT", lens, "RIGHT", -10, 0)
+	lens.hint:SetText(L["ALT · PEEK"])
+	frame.lens = lens
+	setLensActive(frame, win._lens or "rank")
+	return lens
+end
+
+local function applyLensStyle(win, frame, p)
+	local lens = frame.lens
+	if not lens then return end
+	lens:SetHeight(30)
+	lens:SetBackdrop({
+		bgFile = "Interface\\Buttons\\WHITE8X8",
+		edgeFile = "Interface\\Buttons\\WHITE8X8",
+		edgeSize = 1,
+	})
+	local bg = p.background and p.background.color or { r = 0.01, g = 0.03, b = 0.04, a = 0.8 }
+	lens:SetBackdropColor(bg.r, bg.g, bg.b, min(1, (bg.a or 0.8) * 0.72))
+	local border = p.title and p.title.bordercolor or { r = 0.3, g = 0.7, b = 0.8, a = 0.3 }
+	lens:SetBackdropBorderColor(border.r, border.g, border.b, border.a or 0.3)
+	local font = fontPath(p.title and p.title.font or "Cinzel", "Cinzel")
+	local buttonWidth = min(82, max(52, ((frame:GetWidth() or 470) - 16) / 4))
+	if lens.hint then
+		lens.hint:SetFont(font, 9, "")
+		lens.hint:SetTextColor((p.columnheadertextcolor or p.title.textcolor).r, (p.columnheadertextcolor or p.title.textcolor).g, (p.columnheadertextcolor or p.title.textcolor).b, 0.55)
+		lens.hint:SetShown((frame:GetWidth() or 470) >= 400)
+	end
+	local previous
+	for _, key in ipairs(LENS_ORDER) do
+		local button = lens.buttons[key]
+		if button then
+			button:SetWidth(buttonWidth)
+			button:ClearAllPoints()
+			if previous then
+				button:SetPoint("LEFT", previous, "RIGHT", 0, 0)
+			else
+				button:SetPoint("LEFT", lens, "LEFT", 8, 0)
+			end
+			button.text:SetFont(font, 11, "")
+			button.text:SetText(L[LENS_LABEL[key]] or LENS_LABEL[key])
+			previous = button
+		end
+	end
+	setLensActive(frame, win._lens or "rank")
+end
+
 local function createShell(win)
 	local frameName = "SkadaBarWindow" .. (win.db.name or "window")
 	local frame = _G[frameName]
@@ -533,7 +739,10 @@ local function createShell(win)
 		self._elapsed = (self._elapsed or 0) + elapsed
 		if self._elapsed < 0.05 then return end
 		self._elapsed = 0
-		if frame:IsShown() then updateTitleHover(frame) end
+		if frame:IsShown() then
+			updateTitleHover(frame)
+			updateLensPeek(frame)
+		end
 	end)
 	frame.hoverTicker = hoverTicker
 	frame:SetMovable(true)
@@ -555,9 +764,11 @@ local function createShell(win)
 		end
 	end)
 
+	frame.lens = createLensBar(frame, win)
+
 	frame.button = CreateFrame("Button", nil, frame)
-	frame.button:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 0)
-	frame.button:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, 0)
+	frame.button:SetPoint("BOTTOMLEFT", frame.lens, "TOPLEFT", 0, 0)
+	frame.button:SetPoint("BOTTOMRIGHT", frame.lens, "TOPRIGHT", 0, 0)
 	frame.button:RegisterForDrag("LeftButton")
 	frame.button:SetScript("OnDragStart", function(self)
 		local w = self:GetParent().win
@@ -814,6 +1025,7 @@ local function setRowStyle(row, data, win, p, hasIcon)
 end
 
 function mod:Create(window, isNew)
+	if window._lens == "ledger" then window._lens = "rank" end
 	local frame = createShell(window)
 	window.bargroup = frame
 	frame.win = window
@@ -831,6 +1043,8 @@ end
 function mod:Destroy(win)
 	if win.bargroup then
 		stopAnimator(win.bargroup)
+		if win.bargroup._peek then stopLensPeek(win.bargroup) end
+		if win.bargroup.inspector then win.bargroup.inspector:Hide() end
 		win.bargroup:Hide()
 		win.bargroup.win = nil
 		win.bargroup = nil
@@ -898,6 +1112,8 @@ local function updateColumnHeader(frame, win, spec)
 		fs:Show()
 	end
 end
+
+local styleInspector
 
 function mod:Layout(win)
 	local frame = win.bargroup
@@ -972,10 +1188,18 @@ function mod:Layout(win)
 		updateColumnHeader(frame, win, buildColumnSpec(win))
 	end
 	applyTitleAndActions(win, frame, p)
+	applyLensStyle(win, frame, p)
+	styleInspector(win, frame, p)
 	frame:SetButtonsOpacity((p.hoverbuttons ~= false) and (frame._titleHover and 1 or 0) or 0.25)
 	if frame.resizeButton then frame.resizeButton:SetShown(not p.barslocked) end
 	frame:EnableMouse(not p.clickthrough)
-	if p.enabletitle == false and frame.button then frame.button:Hide() else frame.button:Show() end
+	if p.enabletitle == false then
+		if frame.button then frame.button:Hide() end
+		if frame.lens then frame.lens:Hide() end
+	else
+		if frame.button then frame.button:Show() end
+		if frame.lens then frame.lens:Show() end
+	end
 end
 
 local function setIcon(row, data, win, p)
@@ -1052,6 +1276,8 @@ local function showMode(win, id, label, mode)
 end
 
 
+local pinInspector
+
 local function rowClick(row, button)
 	local win = row.win
 	if not win then return end
@@ -1069,6 +1295,9 @@ local function rowClick(row, button)
 		win.metadata.click(win, row.id, row.text, button)
 	elseif button == "RightButton" then
 		win:RightClick()
+	elseif button == "LeftButton" and not IsShiftKeyDown() and not IsControlKeyDown()
+		and not win.metadata.click and (click1 or click2) then
+		pinInspector(win, row)
 	elseif click2 and IsShiftKeyDown() then
 		showMode(win, row.id, row.text, click2)
 	elseif click3 and IsControlKeyDown() then
@@ -1109,6 +1338,345 @@ local function rowWheel(row, direction)
 	mod:OnMouseWheel(win, nil, direction)
 end
 
+local refreshInspector
+
+local function inspectorIcon(texture, data)
+	if data and not issecretvalue(data.icon) and data.icon and data.icon ~= 0 then
+		if pcall(texture.SetTexture, texture, data.icon) then
+			texture:SetTexCoord(0.1, 0.9, 0.1, 0.9)
+			return true
+		end
+	end
+	local class = data and data.class
+	local coord = type(class) == "string" and not issecretvalue(class) and classIconCoords[class]
+	if coord then
+		texture:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes")
+		texture:SetTexCoord(coord[1], coord[2], coord[3], coord[4])
+		return true
+	end
+	texture:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+	texture:SetTexCoord(0.1, 0.9, 0.1, 0.9)
+	return false
+end
+
+local function ensureInspector(frame)
+	if frame.inspector then return frame.inspector end
+	local f = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+	f:SetWidth(292)
+	f:SetPoint("TOPLEFT", frame.button, "TOPRIGHT", 8, 0)
+	f:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", 8, 0)
+	f:SetFrameLevel((frame:GetFrameLevel() or 1) + 6)
+	f:EnableMouse(true)
+	f:SetBackdrop({
+		bgFile = "Interface\\Buttons\\WHITE8X8",
+		edgeFile = "Interface\\Buttons\\WHITE8X8",
+		edgeSize = 1,
+	})
+	f.kicker = f:CreateFontString(nil, "OVERLAY")
+	f.kicker:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -10)
+	f.icon = f:CreateTexture(nil, "ARTWORK")
+	f.icon:SetSize(40, 40)
+	f.icon:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -27)
+	f.name = f:CreateFontString(nil, "OVERLAY")
+	f.name:SetPoint("TOPLEFT", f.icon, "TOPRIGHT", 9, 3)
+	f.name:SetPoint("RIGHT", f, "RIGHT", -34, 0)
+	f.name:SetJustifyH("LEFT")
+	f.sub = f:CreateFontString(nil, "OVERLAY")
+	f.sub:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -4)
+	f.sub:SetPoint("RIGHT", f, "RIGHT", -34, 0)
+	f.sub:SetJustifyH("LEFT")
+	f.close = CreateFrame("Button", nil, f)
+	f.close:SetSize(18, 18)
+	f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -6)
+	f.close.text = f.close:CreateFontString(nil, "OVERLAY")
+	f.close.text:SetPoint("CENTER", f.close, "CENTER", 0, 0)
+	f.close.text:SetText("×")
+	f.close:SetScript("OnClick", function()
+		local win = f.win
+		if win then
+			win._inspector = nil
+			if win.bargroup then
+				for _, r in ipairs(win.bargroup.rows or {}) do
+					if r.pinMark then r.pinMark:Hide() end
+				end
+			end
+		end
+		f:Hide()
+	end)
+	f.tabs = CreateFrame("Frame", nil, f)
+	f.tabs:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -75)
+	f.tabs:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -75)
+	f.tabs:SetHeight(28)
+	f.tabButtons = {}
+	for _, key in ipairs({ "spells", "targets" }) do
+		local b = CreateFrame("Button", nil, f.tabs)
+		b:SetHeight(28)
+		b:SetWidth(112)
+		if key == "spells" then
+			b:SetPoint("LEFT", f.tabs, "LEFT", 0, 0)
+		else
+			b:SetPoint("LEFT", f.tabs, "LEFT", 112, 0)
+		end
+		b.text = b:CreateFontString(nil, "OVERLAY")
+		b.text:SetPoint("CENTER", b, "CENTER", 0, 0)
+		b.text:SetText(key == "spells" and L["Spells"] or L["Targets"])
+		b.line = b:CreateTexture(nil, "ARTWORK")
+		b.line:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 6, 0)
+		b.line:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -6, 0)
+		b.line:SetHeight(2)
+		b.line:SetColorTexture(0.55, 0.92, 1.00, 0.85)
+		b.line:Hide()
+		b.key = key
+		b:SetScript("OnClick", function()
+			local win = f.win
+			if win and win._inspector then
+				win._inspector.tab = key
+				refreshInspector(win)
+			end
+		end)
+		f.tabButtons[key] = b
+	end
+	f.body = CreateFrame("Frame", nil, f)
+	f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -106)
+	f.body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	f.rows = {}
+	for i = 1, 12 do
+		local row = CreateFrame("Frame", nil, f.body)
+		row:SetHeight(38)
+		row:SetPoint("TOPLEFT", f.body, "TOPLEFT", 10, -(i - 1) * 40)
+		row:SetPoint("TOPRIGHT", f.body, "TOPRIGHT", -10, -(i - 1) * 40)
+		row.fill = row:CreateTexture(nil, "ARTWORK")
+		row.fill:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -2)
+		row.fill:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 2)
+		row.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
+		row.icon = row:CreateTexture(nil, "OVERLAY")
+		row.icon:SetSize(25, 25)
+		row.icon:SetPoint("LEFT", row, "LEFT", 0, 0)
+		row.name = row:CreateFontString(nil, "OVERLAY")
+		row.name:SetPoint("LEFT", row.icon, "RIGHT", 7, 0)
+		row.name:SetPoint("RIGHT", row, "RIGHT", -64, 0)
+		row.name:SetJustifyH("LEFT")
+		row.value = row:CreateFontString(nil, "OVERLAY")
+		row.value:SetPoint("RIGHT", row, "RIGHT", -42, 0)
+		row.value:SetWidth(58)
+		row.value:SetJustifyH("RIGHT")
+		row.pct = row:CreateFontString(nil, "OVERLAY")
+		row.pct:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+		row.pct:SetWidth(38)
+		row.pct:SetJustifyH("RIGHT")
+		row:SetScript("OnEnter", function(self)
+			if self.data then
+				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+				GameTooltip:ClearLines()
+				GameTooltip:AddLine(self.data.label or "")
+				GameTooltip:Show()
+			end
+		end)
+		row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		f.rows[i] = row
+	end
+	f.empty = f:CreateFontString(nil, "OVERLAY")
+	f.empty:SetPoint("CENTER", f.body, "CENTER", 0, 0)
+	f.empty:SetText(L["No details available"])
+	f.footer = f:CreateFontString(nil, "OVERLAY")
+	f.footer:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 8)
+	f.footer:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, 8)
+	f.footer:SetJustifyH("LEFT")
+	f.footer:SetText(L["Pinned · Shift-click a row for the full view"])
+	f:Hide()
+	f.win = frame.win
+	frame.inspector = f
+	return f
+end
+
+styleInspector = function(win, frame, p)
+	local f = frame.inspector
+	if not f then return end
+	f.win = win
+	local bg = p.background and p.background.color or { r = 0.01, g = 0.03, b = 0.04, a = 0.9 }
+	f:SetBackdropColor(bg.r, bg.g, bg.b, max(0.9, bg.a or 0.9))
+	local border = p.title and p.title.bordercolor or { r = 0.3, g = 0.8, b = 0.9, a = 0.35 }
+	f:SetBackdropBorderColor(border.r, border.g, border.b, border.a or 0.35)
+	f.kicker:SetFont(fontPath(p.columnheaderfont or "Marcellus", "Marcellus"), 9, "")
+	f.kicker:SetText(L["PINNED PLAYER"])
+	f.kicker:SetTextColor((p.columnheadertextcolor or p.title.textcolor).r, (p.columnheadertextcolor or p.title.textcolor).g, (p.columnheadertextcolor or p.title.textcolor).b, 0.8)
+	f.name:SetFont(fontPath(p.title.font, "Cinzel"), max(16, (p.title.fontsize or 13) + 2), "")
+	f.name:SetTextColor((p.title.textcolor or p.labelcolor).r, (p.title.textcolor or p.labelcolor).g, (p.title.textcolor or p.labelcolor).b, 1)
+	f.sub:SetFont(fontPath(p.barfont, "ABF"), 11, "")
+	f.sub:SetTextColor((p.valuetextcolor or p.labelcolor).r, (p.valuetextcolor or p.labelcolor).g, (p.valuetextcolor or p.labelcolor).b, 0.9)
+	f.close.text:SetFont(fontPath(p.barfont, "ABF"), 16, "")
+	f.close.text:SetTextColor((p.title.textcolor or p.labelcolor).r, (p.title.textcolor or p.labelcolor).g, (p.title.textcolor or p.labelcolor).b, 0.8)
+	for _, key in ipairs({ "spells", "targets" }) do
+		local b = f.tabButtons[key]
+		b.text:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), 10, "")
+	end
+	for _, row in ipairs(f.rows) do
+		row.name:SetFont(fontPath(p.barfont, "ABF"), min(13, p.barfontsize or 13), p.barfontflags or "")
+		row.value:SetFont(fontPath(p.barfont, "ABF"), min(12, p.barfontsize or 13), p.barfontflags or "")
+		row.pct:SetFont(fontPath(p.barfont, "ABF"), min(11, p.barfontsize or 13), p.barfontflags or "")
+		row.name:SetTextColor((p.labelcolor or p.title.textcolor).r, (p.labelcolor or p.title.textcolor).g, (p.labelcolor or p.title.textcolor).b, 1)
+		row.value:SetTextColor((p.valuetextcolor or p.labelcolor).r, (p.valuetextcolor or p.labelcolor).g, (p.valuetextcolor or p.labelcolor).b, 1)
+		row.pct:SetTextColor((p.columnheadertextcolor or p.labelcolor).r, (p.columnheadertextcolor or p.labelcolor).g, (p.columnheadertextcolor or p.labelcolor).b, 0.9)
+	end
+	f.empty:SetFont(fontPath(p.barfont, "ABF"), 11, "")
+	f.empty:SetTextColor((p.columnheadertextcolor or p.labelcolor).r, (p.columnheadertextcolor or p.labelcolor).g, (p.columnheadertextcolor or p.labelcolor).b, 0.6)
+	f.footer:SetFont(fontPath(p.barfont, "ABF"), 9, "")
+	f.footer:SetTextColor((p.columnheadertextcolor or p.labelcolor).r, (p.columnheadertextcolor or p.labelcolor).g, (p.columnheadertextcolor or p.labelcolor).b, 0.55)
+end
+
+local function buildInspectorRows(win, state, tab)
+	local mode = (tab == "targets") and win.metadata.click2 or win.metadata.click1
+	if not mode or not mode.Update then return {} end
+	local set = win:get_selected_set()
+	if type(set) ~= "table" then return {} end
+	local proxy = setmetatable({
+		dataset = {},
+		metadata = {},
+		db = win.db,
+		changed = false,
+		Wipe = function() end,
+		_drillSource = state.source,
+		_drillIsLocalPlayer = state.isLocalPlayer,
+		_drillSourceGUID = state.sourceGUID,
+		_drillSourceCreatureID = state.sourceCreatureID,
+	}, { __index = win })
+	local oldPlayer, oldTitle = mode.playerid, mode.title
+	local ok = pcall(function()
+		if mode.Enter then mode.Enter(win, state.id, state.label) end
+		mode:Update(proxy, set)
+	end)
+	mode.playerid, mode.title = oldPlayer, oldTitle
+	if not ok then return {} end
+	local rows = {}
+	for _, data in ipairs(proxy.dataset or {}) do
+		if type(data) == "table" and data.id and not data.ignore then
+			rows[#rows + 1] = data
+		end
+	end
+	return rows
+end
+
+refreshInspector = function(win)
+	local frame = win and win.bargroup
+	local state = win and win._inspector
+	if not frame or not state then
+		if frame and frame.inspector then frame.inspector:Hide() end
+		return
+	end
+	if not frame:IsShown() or not (win.metadata and (win.metadata.click1 or win.metadata.click2)) then
+		if frame.inspector then frame.inspector:Hide() end
+		return
+	end
+	local f = ensureInspector(frame)
+	f.win = win
+	styleInspector(win, frame, win.db)
+	if not state.tab then state.tab = win.metadata.click1 and "spells" or "targets" end
+	if state.tab == "targets" and not win.metadata.click2 then state.tab = "spells" end
+	if state.tab == "spells" and not win.metadata.click1 then state.tab = "targets" end
+	-- Keep the source current when the selected segment refreshes the row.
+	if not issecretvalue(state.id) then
+		for _, data in ipairs(win.dataset or {}) do
+			if data.id == state.id then
+				state.source = data.source or state.source
+				state.sourceGUID = data.sourceGUID or state.sourceGUID
+				state.sourceCreatureID = data.sourceCreatureID or state.sourceCreatureID
+				state.isLocalPlayer = data.isLocalPlayer
+				state.class = data.class or state.class
+				state.valueText1 = data.valueText1
+				state.valueText2 = data.valueText2
+				break
+			end
+		end
+	end
+	local class = state.class
+	local coord = type(class) == "string" and not issecretvalue(class) and classIconCoords[class]
+	if coord then
+		f.icon:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes")
+		f.icon:SetTexCoord(coord[1], coord[2], coord[3], coord[4])
+	else
+		f.icon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+		f.icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
+	end
+	f.name:SetText(state.label or "")
+	local sub = ""
+	if state.valueText1 ~= nil then
+		local ok, text = pcall(string.format, "%s", state.valueText1)
+		if ok then sub = text end
+	end
+	if state.valueText2 ~= nil then
+		local ok, text = pcall(string.format, "%s · %s DPS", sub, state.valueText2)
+		if ok then sub = text end
+	end
+	f.sub:SetText(sub)
+	for _, key in ipairs({ "spells", "targets" }) do
+		local b = f.tabButtons[key]
+		local available = (key == "spells" and win.metadata.click1) or (key == "targets" and win.metadata.click2)
+		b:SetShown(available and true or false)
+		b._active = key == state.tab
+		b.text:SetTextColor(b._active and 0.92 or 0.51, b._active and 1.00 or 0.67, b._active and 1.00 or 0.73, b._active and 1 or 0.8)
+		b.line:SetShown(b._active)
+	end
+	local rows = buildInspectorRows(win, state, state.tab)
+	local p = win.db
+	local inspectorHeight = (frame:GetHeight() or 240) + (frame.button:GetHeight() or 30) + 30
+	local maxRows = max(1, floor((inspectorHeight - 128) / 40))
+	for i, row in ipairs(f.rows) do
+		local data = rows[i]
+		if data and i <= maxRows then
+			row.data = data
+			inspectorIcon(row.icon, data)
+			row.name:SetText(data.label or "")
+			row.value:SetText(data.valueText1 or data.valuetext or "")
+			row.pct:SetText(data.valueText3 or "")
+			local maxvalue = frame.win and frame.win.metadata and frame.win.metadata.maxvalue or 1
+			local value = data.value
+			local ratio = 0
+			if type(value) == "number" and not issecretvalue(value) then
+				ratio = min(1, value / max(1, maxvalue))
+			else
+				ratio = max(0.08, 1 - (i - 1) * 0.07)
+			end
+			row.fill:SetWidth(max(4, (row:GetWidth() or 200) * ratio))
+			local r, g, b, a = getBarColor(data, win, p)
+			row.fill:SetColorTexture(r, g, b, 0.32)
+			row:Show()
+		else
+			row.data = nil
+			row:Hide()
+		end
+	end
+	f.empty:SetShown(#rows == 0)
+	f.empty:SetText(L["No details available"])
+	f:Show()
+end
+
+pinInspector = function(win, row)
+	if not win or not row then return end
+	local data = row.spellData
+	local state = {
+		id = row.id,
+		label = row.text or (data and data.label),
+		source = row.source,
+		sourceGUID = row.sourceGUID,
+		sourceCreatureID = row.sourceCreatureID,
+		isLocalPlayer = row.isLocalPlayer,
+		class = data and data.class,
+		valueText1 = data and data.valueText1,
+		valueText2 = data and data.valueText2,
+		tab = win.metadata.click1 and "spells" or "targets",
+	}
+	win._inspector = state
+	if win.bargroup then
+		for _, r in ipairs(win.bargroup.rows or {}) do
+			if r.pinMark then
+				local pinned = not issecretvalue(r.id) and not issecretvalue(state.id) and r.id == state.id
+				r.pinMark:SetShown(pinned)
+			end
+		end
+	end
+	refreshInspector(win)
+end
+
 local function resetRowForUse(row)
 	row.label._skadaText = nil
 	row.label:SetText("")
@@ -1133,6 +1701,7 @@ local function resetRowForUse(row)
 	row._currentY = nil
 	if row.overfill then row.overfill:Hide() end
 	if row.hover then row.hover:Hide() end
+	if row.pinMark then row.pinMark:Hide() end
 end
 
 local function acquireRow(frame)
@@ -1172,6 +1741,7 @@ local function releaseRow(frame, row)
 	if row.sparkGlow then row.sparkGlow:Hide() end
 	if row.overfill then row.overfill:Hide() end
 	if row.hover then row.hover:Hide() end
+	if row.pinMark then row.pinMark:Hide() end
 	if id ~= nil then frame.rowById[id] = nil end
 	frame.rowPool[#frame.rowPool + 1] = row
 end
@@ -1321,6 +1891,9 @@ function mod:Update(win)
 			row.isLocalPlayer = data.isLocalPlayer
 			row.sourceGUID = data.sourceGUID or win._drillSourceGUID
 			row.sourceCreatureID = data.sourceCreatureID or win._drillSourceCreatureID
+			local pinned = win._inspector and not issecretvalue(win._inspector.id)
+				and not issecretvalue(data.id) and data.id == win._inspector.id
+			if row.pinMark then row.pinMark:SetShown(pinned and true or false) end
 			visibleIndex = visibleIndex + 1
 			row._visibleIndex = visibleIndex
 			if row:GetHeight() ~= frame.rowHeight then row:SetHeight(frame.rowHeight) end
@@ -1553,6 +2126,7 @@ function mod:Update(win)
 	frame.rows = active
 	frame._skipAnimation = nil
 	if frame._sparkRow then ensureAnimator(frame) end
+	refreshInspector(win)
 end
 
 function mod:Dump(win)
@@ -1598,12 +2172,15 @@ function mod:Show(win)
 		win.bargroup:Show()
 		mod:Layout(win)
 		mod:Update(win)
+		refreshInspector(win)
 	end
 end
 
 function mod:Hide(win)
 	if win.bargroup then
 		stopAnimator(win.bargroup)
+		if win.bargroup._peek then stopLensPeek(win.bargroup) end
+		if win.bargroup.inspector then win.bargroup.inspector:Hide() end
 		win.bargroup:Hide()
 	end
 end
