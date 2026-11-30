@@ -1618,19 +1618,29 @@ styleInspector = function(win, frame, p)
 	if not f then return end
 	f.win = win
 	local bg = p.background and p.background.color or { r = 0.01, g = 0.03, b = 0.04, a = 0.9 }
-	f:SetBackdropColor(bg.r, bg.g, bg.b, max(0.9, bg.a or 0.9))
-	local border = p.title and p.title.bordercolor or { r = 0.3, g = 0.8, b = 0.9, a = 0.35 }
-	f:SetBackdropBorderColor(border.r, border.g, border.b, border.a or 0.35)
+	f:SetBackdrop({
+		bgFile = mediaBackground(p.background and p.background.texture),
+		edgeFile = nil,
+		tile = p.background and p.background.tile and true or false,
+		tileSize = p.background and p.background.tilesize or 0,
+		edgeSize = 0,
+	})
+	f:SetBackdropColor(bg.r, bg.g, bg.b, max(0.75, bg.a or 0.9))
+	Skada:ApplyBorder(f, p.background and p.background.bordertexture, p.background and p.background.bordercolor, p.background and p.background.borderthickness)
+	local accent = p.valuetextcolor or p.title.textcolor or p.labelcolor or { r = 0.55, g = 0.92, b = 1.00 }
+	local accentAlpha = accent.a or 1
+	local headerColor = p.columnheadertextcolor or p.title.textcolor
 	f.kicker:SetFont(fontPath(p.columnheaderfont or "Marcellus", "Marcellus"), 9, "")
-	f.kicker:SetText(L["PINNED PLAYER"])
-	f.kicker:SetTextColor((p.columnheadertextcolor or p.title.textcolor).r, (p.columnheadertextcolor or p.title.textcolor).g, (p.columnheadertextcolor or p.title.textcolor).b, 0.8)
+	f.kicker:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.8)
 	f.name:SetFont(fontPath(p.title.font, "Cinzel"), max(16, (p.title.fontsize or 13) + 2), "")
 	f.name:SetTextColor((p.title.textcolor or p.labelcolor).r, (p.title.textcolor or p.labelcolor).g, (p.title.textcolor or p.labelcolor).b, 1)
 	f.sub:SetFont(fontPath(p.barfont, "ABF"), 11, "")
 	f.sub:SetTextColor((p.valuetextcolor or p.labelcolor).r, (p.valuetextcolor or p.labelcolor).g, (p.valuetextcolor or p.labelcolor).b, 0.9)
 	f.close.text:SetFont(fontPath(p.barfont, "ABF"), 16, "")
 	f.close.text:SetTextColor((p.title.textcolor or p.labelcolor).r, (p.title.textcolor or p.labelcolor).g, (p.title.textcolor or p.labelcolor).b, 0.8)
-	f.aActive:SetColorTexture((p.valuetextcolor or p.labelcolor).r, (p.valuetextcolor or p.labelcolor).g, (p.valuetextcolor or p.labelcolor).b, 0.85)
+	f.aActive:SetColorTexture(accent.r, accent.g, accent.b, 0.85)
+	local stripIcon = min(24, (p.barheight or 22) + 2)
+	f.bStrip.icon:SetSize(stripIcon, stripIcon)
 	f.bStrip.name:SetFont(fontPath(p.barfont, "ABF"), 11, "")
 	f.bStrip.name:SetTextColor((p.labelcolor or p.title.textcolor).r, (p.labelcolor or p.title.textcolor).g, (p.labelcolor or p.title.textcolor).b, 1)
 	f.bStrip.value:SetFont(fontPath(p.barfont, "ABF"), 10, "")
@@ -1639,9 +1649,24 @@ styleInspector = function(win, frame, p)
 	f.bStrip.clear.text:SetTextColor((p.title.textcolor or p.labelcolor).r, (p.title.textcolor or p.labelcolor).g, (p.title.textcolor or p.labelcolor).b, 0.7)
 	for _, key in ipairs({ "spells", "targets" }) do
 		local b = f.tabButtons[key]
-		b.text:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), 10, "")
+		b.text:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), max(9, min(12, (p.columnheaderfontsize or 8) + 1)), "")
+		if b.bg then b.bg:SetColorTexture(accent.r, accent.g, accent.b, 0.14) end
+		if b.line then b.line:SetColorTexture(accent.r, accent.g, accent.b, 0.85) end
 	end
-	for _, row in ipairs(f.rows) do
+	local rowHeight = max(34, min(48, (p.barheight or 22) + 18))
+	local rowStep = rowHeight + 4
+	f.rowHeight = rowHeight
+	f.rowStep = rowStep
+	local pad = 3 + (p.iconpadding or 0)
+	local iconSize = min(rowHeight - 8, (p.barheight or 22) + 2)
+	for i, row in ipairs(f.rows) do
+		row:SetHeight(rowHeight)
+		row:ClearAllPoints()
+		row:SetPoint("TOPLEFT", f.body, "TOPLEFT", 10, -(i - 1) * rowStep)
+		row:SetPoint("TOPRIGHT", f.body, "TOPRIGHT", -10, -(i - 1) * rowStep)
+		row.icon:SetSize(iconSize, iconSize)
+		row.icon:ClearAllPoints()
+		row.icon:SetPoint("LEFT", row, "LEFT", pad, 0)
 		row.name:SetFont(fontPath(p.barfont, "ABF"), min(13, p.barfontsize or 13), p.barfontflags or "")
 		row.value:SetFont(fontPath(p.barfont, "ABF"), min(12, p.barfontsize or 13), p.barfontflags or "")
 		row.pct:SetFont(fontPath(p.barfont, "ABF"), min(11, p.barfontsize or 13), p.barfontflags or "")
@@ -1649,14 +1674,15 @@ styleInspector = function(win, frame, p)
 		row.delta:SetFont(fontPath(p.barfont, "ABF"), min(11, p.barfontsize or 13), p.barfontflags or "")
 		row.name:SetTextColor((p.labelcolor or p.title.textcolor).r, (p.labelcolor or p.title.textcolor).g, (p.labelcolor or p.title.textcolor).b, 1)
 		row.value:SetTextColor((p.valuetextcolor or p.labelcolor).r, (p.valuetextcolor or p.labelcolor).g, (p.valuetextcolor or p.labelcolor).b, 1)
-		row.pct:SetTextColor((p.columnheadertextcolor or p.labelcolor).r, (p.columnheadertextcolor or p.labelcolor).g, (p.columnheadertextcolor or p.labelcolor).b, 0.9)
-		row.bValue:SetTextColor((p.columnheadertextcolor or p.labelcolor).r, (p.columnheadertextcolor or p.labelcolor).g, (p.columnheadertextcolor or p.labelcolor).b, 0.9)
-		row.delta:SetTextColor((p.columnheadertextcolor or p.labelcolor).r, (p.columnheadertextcolor or p.labelcolor).g, (p.columnheadertextcolor or p.labelcolor).b, 0.9)
+		row.pct:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.9)
+		row.bValue:SetTextColor((p.valuetextcolor or p.labelcolor).r, (p.valuetextcolor or p.labelcolor).g, (p.valuetextcolor or p.labelcolor).b, 0.9)
+		row.delta:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.9)
 	end
 	f.empty:SetFont(fontPath(p.barfont, "ABF"), 11, "")
-	f.empty:SetTextColor((p.columnheadertextcolor or p.labelcolor).r, (p.columnheadertextcolor or p.labelcolor).g, (p.columnheadertextcolor or p.labelcolor).b, 0.6)
+	f.empty:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.6)
 	f.footer:SetFont(fontPath(p.barfont, "ABF"), 9, "")
-	f.footer:SetTextColor((p.columnheadertextcolor or p.labelcolor).r, (p.columnheadertextcolor or p.labelcolor).g, (p.columnheadertextcolor or p.labelcolor).b, 0.55)
+	f.footer:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.55)
+	f._accent = accent
 end
 
 local function buildInspectorRows(win, state, tab)
@@ -1862,8 +1888,10 @@ refreshInspector = function(win)
 	refreshInspectorState(win, a)
 	refreshInspectorState(win, b)
 	local compare = b ~= nil
-	f:SetWidth(compare and 374 or 300)
+	local baseWidth = max(296, min(340, floor((win.db.barwidth or 470) * 0.64)))
+	f:SetWidth(compare and (baseWidth + 74) or baseWidth)
 	styleInspector(win, frame, win.db)
+	local accent = f._accent or win.db.valuetextcolor or win.db.title.textcolor or { r = 0.55, g = 0.92, b = 1.00 }
 	-- Primary player header
 	inspectorIcon(f.icon, a)
 	local aName = a.label or ""
@@ -1884,13 +1912,13 @@ refreshInspector = function(win)
 		strip.name:SetText(ok and text or "B")
 		strip.value:SetText(b.valueText1 or "")
 		strip.clear:Show()
-		strip.bg:SetColorTexture(0.35, 0.78, 0.90, active == "b" and 0.16 or 0.06)
+		strip.bg:SetColorTexture(accent.r, accent.g, accent.b, active == "b" and 0.16 or 0.06)
 	else
 		inspectorIcon(strip.icon, {})
 		strip.name:SetText(L["+ Compare"])
 		strip.value:SetText("")
 		strip.clear:Hide()
-		strip.bg:SetColorTexture(0.35, 0.78, 0.90, active == "b" and 0.16 or 0.04)
+		strip.bg:SetColorTexture(accent.r, accent.g, accent.b, active == "b" and 0.16 or 0.04)
 	end
 	for _, key in ipairs({ "spells", "targets" }) do
 		local tabButton = f.tabButtons[key]
@@ -1921,7 +1949,7 @@ refreshInspector = function(win)
 	end
 	local inspectorHeight = (frame:GetHeight() or 240) + (frame.button:GetHeight() or 30)
 		+ ((win.db.showlenses == true) and 30 or 0)
-	local maxRows = max(1, floor((inspectorHeight - 122 - 14) / 44))
+	local maxRows = max(1, floor((inspectorHeight - 122 - 10) / (f.rowStep or 44)))
 	local p = win.db
 	for i, row in ipairs(f.rows) do
 		local entry = entries[i]
@@ -1948,7 +1976,7 @@ refreshInspector = function(win)
 				local rA, gA, bA = 0.55, 0.78, 0.92
 				if entry.a then rA, gA, bA = getBarColor(entry.a, win, p) end
 				row.fill:SetColorTexture(rA, gA, bA, 0.28)
-				row.fillB:SetColorTexture(1.00, 0.72, 0.30, 0.62)
+				row.fillB:SetColorTexture(accent.r, accent.g, accent.b, 0.42)
 				local rowWidth = row:GetWidth() or 300
 				local av = entry.a and entry.a.value
 				local bv = entry.b and entry.b.value
