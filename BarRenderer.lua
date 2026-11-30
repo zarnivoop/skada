@@ -320,6 +320,24 @@ local function singleValueText(data, spec)
 	return combine(primary, parts)
 end
 
+local function layoutRowIcon(row, p)
+	local offset = 2
+	local size = 0
+	if row.icon and row.icon:IsShown() then
+		local height = row:GetHeight() or 22
+		size = min(height - 4, height * ((p.iconscale or 100) / 100))
+		row.icon:SetSize(size, size)
+		row.icon:ClearAllPoints()
+		row.icon:SetPoint("LEFT", row, "LEFT", 4, 0)
+		offset = 4 + size + 6
+	end
+	if row.iconSize ~= size or row._iconOffset ~= offset then
+		row._specKey = nil
+	end
+	row.iconSize = size
+	row._iconOffset = offset
+end
+
 local function layoutRowText(row, frame, spec, p, hasIcon)
 	local font = frame._fontPath or "Fonts\\FRIZQT__.TTF"
 	local size = frame._fontSize or 13
@@ -346,7 +364,7 @@ local function layoutRowText(row, frame, spec, p, hasIcon)
 			fs:Hide()
 		end
 	end
-	local iconOffset = (hasIcon and row.iconSize or 0) + 2
+	local iconOffset = row._iconOffset or 2
 	row.label:ClearAllPoints()
 	row.label:SetPoint("LEFT", row, "LEFT", iconOffset, 0)
 	if #spec > 0 then
@@ -1018,15 +1036,7 @@ local function setRowStyle(row, data, win, p, hasIcon)
 		row.separator:Hide()
 	end
 
-	if row.icon:IsShown() then
-		local iconScale = (p.iconscale or 100) / 100
-		row.iconSize = (row:GetHeight() or 22) * iconScale
-		row.icon:SetSize(row.iconSize, row.iconSize)
-		row.icon:ClearAllPoints()
-		row.icon:SetPoint("LEFT", row, "LEFT", 0, 0)
-	else
-		row.iconSize = 0
-	end
+	layoutRowIcon(row, p)
 	applyShadow(row.label, p.textshadow)
 	for i = 1, 3 do
 		applyShadow(row.columns[i], p.textshadow)
@@ -1228,6 +1238,9 @@ local function setIcon(row, data, win, p)
 		if row.icon:IsShown() then row.icon:Hide() end
 		if row.iconFrame:IsShown() then row.iconFrame:Hide() end
 		row._hasIcon = false
+		row.iconSize = 0
+		row._iconOffset = 2
+		row._specKey = nil
 		return false
 	end
 	local icon, coord
@@ -1251,12 +1264,18 @@ local function setIcon(row, data, win, p)
 	end
 	if not issecretvalue(icon) and icon == nil then
 		row.icon:Hide()
+		row.iconSize = 0
+		row._iconOffset = 2
+		row._specKey = nil
 		row.iconFrame:EnableMouse(false)
 		return false
 	end
 	local ok = pcall(row.icon.SetTexture, row.icon, icon)
 	if not ok then
 		row.icon:Hide()
+		row.iconSize = 0
+		row._iconOffset = 2
+		row._specKey = nil
 		row.iconFrame:EnableMouse(false)
 		return false
 	end
@@ -1266,10 +1285,7 @@ local function setIcon(row, data, win, p)
 		row.icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
 	end
 	row.icon:Show()
-	row.iconSize = (row:GetHeight() or 22) * ((p.iconscale or 100) / 100)
-	row.icon:SetSize(row.iconSize, row.iconSize)
-	row.icon:ClearAllPoints()
-	row.icon:SetPoint("LEFT", row, "LEFT", 0, 0)
+	layoutRowIcon(row, p)
 	row.iconFrame:EnableMouse(not p.clickthrough)
 	row.iconFrame.bar = row
 	return true
@@ -2035,6 +2051,8 @@ local function resetRowForUse(row)
 	row._iconKey = nil
 	row._styleKey = nil
 	row._hasIcon = false
+	row.iconSize = 0
+	row._iconOffset = 2
 	row._barTexture = nil
 	row._anim = nil
 	row._targetWidth = nil
