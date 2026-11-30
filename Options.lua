@@ -52,6 +52,7 @@ Skada.windowdefaults = {
 	overhealingcolor = { r = 0.25, g = 0.62, b = 1.00, a = 0.58 },
 	barfill = false,
 	iconscale = 100,
+	iconpadding = 0,
 	barinset = 1,
 
 	spellschoolcolors = true,

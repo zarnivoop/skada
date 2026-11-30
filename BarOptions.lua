@@ -336,6 +336,21 @@ local function AddDisplayOptions(win, options)
 				end,
 			},
 
+			iconpadding = {
+				type="range",
+				name=L["Icon padding"],
+				desc=L["Inset icons from the row edge. Themes can choose a different value."],
+				min=0,
+				max=6,
+				step=1,
+				get=function() return db.iconpadding or 0 end,
+				set=function(win, val)
+					db.iconpadding = val
+					Skada:ApplySettings()
+				end,
+				order=40.5,
+			},
+
 			iconscale = {
 				type="range",
 				name=L["Icon size"],

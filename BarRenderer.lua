@@ -325,11 +325,13 @@ local function layoutRowIcon(row, p)
 	local size = 0
 	if row.icon and row.icon:IsShown() then
 		local height = row:GetHeight() or 22
-		size = min(height - 4, height * ((p.iconscale or 100) / 100))
+		local pad = p.iconpadding or 0
+		size = height * ((p.iconscale or 100) / 100)
+		if pad > 0 then size = min(size, height - pad) end
 		row.icon:SetSize(size, size)
 		row.icon:ClearAllPoints()
-		row.icon:SetPoint("LEFT", row, "LEFT", 4, 0)
-		offset = 4 + size + 6
+		row.icon:SetPoint("LEFT", row, "LEFT", pad, 0)
+		offset = pad + size + 2 + pad
 	end
 	if row.iconSize ~= size or row._iconOffset ~= offset then
 		row._specKey = nil

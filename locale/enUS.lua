@@ -712,3 +712,5 @@ L["A/B: click a row to replace · Shift-click for full view"] = "A/B: click a ro
 L["Click another row to compare · Shift-click for full view"] = "Click another row to compare · Shift-click for full view"
 L["A/B: click a header to choose a slot · Shift-click for full view"] = "A/B: click a header to choose a slot · Shift-click for full view"
 L["Optional experimental strip above the bars. Leave off for the compact title and pinned inspector."] = "Optional experimental strip above the bars. Leave off for the compact title and pinned inspector."
+L["Icon padding"] = "Icon padding"
+L["Inset icons from the row edge. Themes can choose a different value."] = "Inset icons from the row edge. Themes can choose a different value."
