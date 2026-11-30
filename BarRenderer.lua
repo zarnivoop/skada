@@ -285,32 +285,39 @@ local function ensureColumn(row, index)
 end
 
 local function singleValueText(data, spec)
+	local function combine(primary, parts)
+		if primary == nil then return nil end
+		if #parts == 0 then return primary end
+		local fmt
+		if #parts == 1 then
+			fmt = "%s (%s)"
+		else
+			fmt = "%s (%s, %s)"
+		end
+		local ok, text = pcall(string.format, fmt, primary, parts[1], parts[2])
+		if ok then return text end
+		return primary
+	end
+
 	if not spec or #spec == 0 then
 		if data.valuetext ~= nil then return data.valuetext end
 		local primary = data.valueText1
 		if primary == nil then return nil end
-		if issecretvalue(primary) then return primary end
 		local parts = {}
 		for i = 2, 3 do
 			local value = data["valueText" .. i]
-			if value ~= nil and not issecretvalue(value) then
-				parts[#parts + 1] = tostring(value)
-			end
+			if value ~= nil then parts[#parts + 1] = value end
 		end
-		if #parts == 0 then return primary end
-		return tostring(primary) .. " (" .. table.concat(parts, ", ") .. ")"
+		return combine(primary, parts)
 	end
 	local primary = data[spec[1].value]
-	if primary == nil or issecretvalue(primary) then return primary end
+	if primary == nil then return nil end
 	local parts = {}
 	for i = 2, #spec do
 		local value = data[spec[i].value]
-		if value ~= nil and not issecretvalue(value) then
-			parts[#parts + 1] = tostring(value)
-		end
+		if value ~= nil then parts[#parts + 1] = value end
 	end
-	if #parts == 0 then return primary end
-	return tostring(primary) .. " (" .. table.concat(parts, ", ") .. ")"
+	return combine(primary, parts)
 end
 
 local function layoutRowText(row, frame, spec, p, hasIcon)
@@ -1378,6 +1385,11 @@ function mod:Update(win)
 				local okWidth, measured = pcall(valueColumn.GetStringWidth, valueColumn)
 				if okWidth and type(measured) == "number" and not issecretvalue(measured) and measured > 0 then
 					valueWidth = max(COLUMN_WIDTH, measured + 6)
+				end
+				local rowWidth = row:GetWidth() or 0
+				if rowWidth > 0 then
+					local available = max(COLUMN_WIDTH, rowWidth - (row.iconSize or 0) - COLUMN_RIGHT_PAD - 4)
+					valueWidth = min(valueWidth, available)
 				end
 				valueColumn:SetWidth(valueWidth)
 				if not row._singleText then

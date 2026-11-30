@@ -3012,6 +3012,23 @@ function Skada:ApplyTitleFontMigration()
 	return migrated
 end
 
+-- Some early builds left single-value mode enabled while the user had
+-- separate columns configured. One-time migration restores the columns.
+function Skada:ApplyColumnToggleMigration()
+	if self.db.profile.columnToggleMigrated then return 0 end
+	self.db.profile.columnToggleMigrated = true
+	if not self.db.profile.disablecolumns then return 0 end
+	local columns = self.db.profile.columns
+	if type(columns) ~= "table" then return 0 end
+	for _, enabled in pairs(columns) do
+		if enabled == true then
+			self.db.profile.disablecolumns = false
+			return 1
+		end
+	end
+	return 0
+end
+
 function Skada:ApplyThemeMigration()
 	if self.db.profile.themeMigrated then
 		return 0
@@ -3868,6 +3885,7 @@ function Skada:OnEnable()
 
 	self:ApplyThemeMigration()
 	self:ApplyTitleFontMigration()
+	self:ApplyColumnToggleMigration()
 	self:ApplyCombatModeDefaultMigration()
 	self:ApplyModeConsolidation()
 
