@@ -415,6 +415,14 @@ applyHeaderVisibility = function(frame)
 	header:SetShown((frame._headerShown and not hide) and true or false)
 end
 
+local function setButtonsOpacity(frame, alpha)
+	if frame.SetButtonsOpacity then
+		frame:SetButtonsOpacity(alpha)
+	else
+		for _, button in ipairs(frame.buttons or {}) do button:SetAlpha(alpha) end
+	end
+end
+
 local function updateTitleHover(frame)
 	local over = frame.button and frame.button:IsMouseOver()
 	if not over and frame.header and frame.header:IsShown() and frame.header:IsMouseOver() then
@@ -433,7 +441,7 @@ local function updateTitleHover(frame)
 	end
 	frame._titleHover = over and true or false
 	local p = frame.win and frame.win.db
-	frame:SetButtonsOpacity((p and p.hoverbuttons ~= false) and (over and 1 or 0) or 0.25)
+	setButtonsOpacity(frame, (p and p.hoverbuttons ~= false) and (over and 1 or 0) or 0.25)
 	applyHeaderVisibility(frame)
 end
 
@@ -518,7 +526,7 @@ local function applyTitleAndActions(win, frame, p)
 		end
 	end
 	local alpha = (p.hoverbuttons ~= false) and (frame._titleHover and 1 or 0) or 0.25
-	frame:SetButtonsOpacity(alpha)
+	setButtonsOpacity(frame, alpha)
 	updateTitleHover(frame)
 end
 
@@ -733,6 +741,9 @@ local function createShell(win)
 	frame.rowPool = {}
 	frame.rowById = {}
 	frame.buttons = {}
+	frame.SetButtonsOpacity = function(self, alpha)
+		for _, b in ipairs(self.buttons or {}) do b:SetAlpha(alpha) end
+	end
 	frame.offset = 0
 	local hoverTicker = CreateFrame("Frame", nil, frame)
 	hoverTicker:SetScript("OnUpdate", function(self, elapsed)
@@ -809,10 +820,6 @@ local function createShell(win)
 	frame.button:SetScript("OnLeave", function(self)
 		GameTooltip:Hide()
 	end)
-
-	frame.SetButtonsOpacity = function(self, alpha)
-		for _, b in ipairs(self.buttons) do b:SetAlpha(alpha) end
-	end
 
 	frame.displayToggle = Skada:CreateDisplayButton(frame.button, win, 16)
 	frame.displayToggle:SetPoint("LEFT", frame.button, "LEFT", 4, 0)
@@ -1190,7 +1197,7 @@ function mod:Layout(win)
 	applyTitleAndActions(win, frame, p)
 	applyLensStyle(win, frame, p)
 	styleInspector(win, frame, p)
-	frame:SetButtonsOpacity((p.hoverbuttons ~= false) and (frame._titleHover and 1 or 0) or 0.25)
+	setButtonsOpacity(frame, (p.hoverbuttons ~= false) and (frame._titleHover and 1 or 0) or 0.25)
 	if frame.resizeButton then frame.resizeButton:SetShown(not p.barslocked) end
 	frame:EnableMouse(not p.clickthrough)
 	if p.enabletitle == false then
