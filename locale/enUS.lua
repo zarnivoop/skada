@@ -703,3 +703,6 @@ L["Other"] = true
 L["TPS"] = "TPS"
 L["DTPS"] = "DTPS"
 L["Timestamp"] = "Timestamp"
+L["Lens switcher"] = "Lens switcher"
+L["Show the Rank / Compare / Timeline / Ledger strip above the bars."] = "Show the Rank / Compare / Timeline / Ledger strip above the bars."
+L["Return to bars"] = "Return to bars"

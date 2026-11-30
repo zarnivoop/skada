@@ -592,6 +592,25 @@ function mod:Create(window, isnew)
 		summaryButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
 		frame.summaryButton = summaryButton
 
+		local barsButton = CreateFrame("Button", nil, titleBar)
+		barsButton:SetSize(48, 20)
+		barsButton:SetPoint("RIGHT", summaryButton, "LEFT", -6, 0)
+		barsButton:SetNormalFontObject(_G.GameFontNormalSmall)
+		barsButton:SetText(L["Bars"])
+		barsButton:SetScript("OnClick", function()
+			local win = frame.win
+			if not win then return end
+			win._lens = "rank"
+			Skada:SwitchWindowDisplay(win.db.name, "bar")
+		end)
+		barsButton:SetScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
+			GameTooltip:SetText(L["Return to bars"])
+			GameTooltip:Show()
+		end)
+		barsButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		frame.barsButton = barsButton
+
 		local summary = CreateFrame("Frame", nil, frame)
 		summary:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT", PADDING, -6)
 		summary:SetPoint("TOPRIGHT", titleBar, "BOTTOMRIGHT", -PADDING, -6)

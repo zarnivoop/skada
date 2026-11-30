@@ -507,7 +507,7 @@ function Window:SwitchDisplay(name)
 		if key ~= "bar" then return 0 end
 		local height = (self.db.title and self.db.title.height) or 30
 		-- The bar display has a lens strip between the title and the rows.
-		if self.db.enabletitle ~= false then height = height + 30 end
+		if self.db.enabletitle ~= false and self.db.showlenses ~= false then height = height + 30 end
 		return height * (keepScale or 1)
 	end
 	local visualTop = keepY and (keepY + titleOffset(oldName)) or nil

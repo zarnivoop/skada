@@ -552,6 +552,18 @@ local function AddDisplayOptions(win, options)
 				end,
 			},
 
+			showlenses = {
+				type="toggle",
+				name=L["Lens switcher"],
+				desc=L["Show the Rank / Compare / Timeline / Ledger strip above the bars."],
+				order=0.6,
+				get=function() return db.showlenses ~= false end,
+				set=function()
+					db.showlenses = (db.showlenses == false)
+					Skada:ApplySettings()
+				end,
+			},
+
 			titleset = {
 				type="toggle",
 				name=L["Include set"],

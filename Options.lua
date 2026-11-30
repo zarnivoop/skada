@@ -106,6 +106,7 @@ Skada.windowdefaults = {
 
 	hidden = false,
 	enabletitle = true,
+	showlenses = true,
 	titleset = true,
 
 	set = "current",
