@@ -1798,11 +1798,11 @@ refreshInspector = function(win)
 	local rowTop = compare and 16 or 0
 	local step = f.rowStep or 44
 	local desired = 122 + rowTop + #entries * step + 26
-	local uiTop = UIParent and UIParent:GetTop()
+	local uiBottom = UIParent and UIParent:GetBottom() or 0
 	local top = f:GetTop() or frame:GetTop()
-	local available = (uiTop and top) and (uiTop - top - 8) or 600
+	local available = top and (top - uiBottom - 8) or 600
 	f:SetHeight(max(180, min(desired, max(180, available))))
-	local maxRows = max(1, floor((f:GetHeight() - 122 - rowTop - 10) / step))
+	local maxRows = max(1, floor((f:GetHeight() - 122 - rowTop - 26) / step))
 	for i, row in ipairs(f.rows) do
 		local entry = entries[i]
 		local data = entry and (entry.a or entry.b)
@@ -1837,17 +1837,28 @@ refreshInspector = function(win)
 				local rowWidth = row:GetWidth() or 300
 				local av = entry.a and entry.a.value
 				local bv = entry.b and entry.b.value
-				if type(av) == "number" and not issecretvalue(av) then
-					row.fill:SetWidth(max(4, rowWidth * min(1, av / maxvalue)))
+				if entry.a then
+					if type(av) == "number" and not issecretvalue(av) then
+						row.fill:SetWidth(max(4, rowWidth * min(1, av / maxvalue)))
+					else
+						row.fill:SetWidth(max(4, rowWidth * 0.25))
+					end
+					row.fill:Show()
 				else
-					row.fill:SetWidth(max(4, rowWidth * 0.25))
+					row.fill:SetWidth(0)
+					row.fill:Hide()
 				end
-				if type(bv) == "number" and not issecretvalue(bv) then
-					row.fillB:SetWidth(max(4, rowWidth * min(1, bv / maxvalue)))
+				if entry.b then
+					if type(bv) == "number" and not issecretvalue(bv) then
+						row.fillB:SetWidth(max(4, rowWidth * min(1, bv / maxvalue)))
+					else
+						row.fillB:SetWidth(max(4, rowWidth * 0.15))
+					end
+					row.fillB:Show()
 				else
-					row.fillB:SetWidth(max(4, rowWidth * 0.15))
+					row.fillB:SetWidth(0)
+					row.fillB:Hide()
 				end
-				row.fillB:Show()
 				row.pct:Hide()
 			else
 				row.value:SetText(data.valueText1 or data.valuetext or "")
@@ -1862,6 +1873,7 @@ refreshInspector = function(win)
 					ratio = max(0.08, 1 - (i - 1) * 0.07)
 				end
 				row.fill:SetWidth(max(4, (row:GetWidth() or 200) * ratio))
+				row.fill:Show()
 				local r, g, b2, aa = getBarColor(data, win, p)
 				row.fill:SetColorTexture(r, g, b2, 0.32)
 			end
