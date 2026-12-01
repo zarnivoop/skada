@@ -1433,12 +1433,6 @@ local function ensureInspector(frame)
 	f.empty:SetFont(fontPath(frame.win and frame.win.db.barfont, "ABF"), 11, "")
 	f.empty:SetPoint("CENTER", f.body, "CENTER", 0, 0)
 	f.empty:SetText(L["No details available"])
-	f.footer = f:CreateFontString(nil, "OVERLAY")
-	f.footer:SetFont(fontPath(frame.win and frame.win.db.barfont, "ABF"), 9, "")
-	f.footer:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 8)
-	f.footer:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, 8)
-	f.footer:SetJustifyH("LEFT")
-	f.footer:SetText(L["Pinned · Shift-click a row for the full view"])
 	f:Hide()
 	f.win = frame.win
 	frame.inspector = f
@@ -1525,8 +1519,6 @@ styleInspector = function(win, frame, p)
 	end
 	f.empty:SetFont(fontPath(p.barfont, "ABF"), 11, "")
 	f.empty:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.6)
-	f.footer:SetFont(fontPath(p.barfont, "ABF"), 9, "")
-	f.footer:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.55)
 	f._accent = accent
 end
 
@@ -1797,12 +1789,12 @@ refreshInspector = function(win)
 	local p = win.db
 	local rowTop = compare and 16 or 0
 	local step = f.rowStep or 44
-	local desired = 122 + rowTop + #entries * step + 26
+	local desired = 122 + rowTop + #entries * step + 14
 	local uiBottom = UIParent and UIParent:GetBottom() or 0
 	local top = f:GetTop() or frame:GetTop()
 	local available = top and (top - uiBottom - 8) or 600
 	f:SetHeight(max(180, min(desired, max(180, available))))
-	local maxRows = max(1, floor((f:GetHeight() - 122 - rowTop - 26) / step))
+	local maxRows = max(1, floor((f:GetHeight() - 122 - rowTop - 14) / step))
 	for i, row in ipairs(f.rows) do
 		local entry = entries[i]
 		local data = entry and (entry.a or entry.b)
@@ -1887,11 +1879,6 @@ refreshInspector = function(win)
 	end
 	f.empty:SetShown(#entries == 0)
 	f.empty:SetText(L["No details available"])
-	if compare then
-		f.footer:SetText(L["Click + on a player icon to add or remove · newest two shown"])
-	else
-		f.footer:SetText(L["Click + on another player's icon to compare"])
-	end
 	updateInspectorMarks(win)
 	f:Show()
 end
