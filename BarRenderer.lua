@@ -1888,9 +1888,9 @@ refreshInspector = function(win)
 	f.empty:SetShown(#entries == 0)
 	f.empty:SetText(L["No details available"])
 	if compare then
-		f.footer:SetText(L["Click + to add or remove · newest two shown · Shift-click for full view"])
+		f.footer:SetText(L["Click + on a player icon to add or remove · newest two shown"])
 	else
-		f.footer:SetText(L["Click + on another player to compare · Shift-click for full view"])
+		f.footer:SetText(L["Click + on another player's icon to compare"])
 	end
 	updateInspectorMarks(win)
 	f:Show()
