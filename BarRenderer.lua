@@ -1227,8 +1227,16 @@ local function ensureInspector(frame)
 	if frame.inspector then return frame.inspector end
 	local f = CreateFrame("Frame", nil, frame, "BackdropTemplate")
 	f:SetWidth(292)
-	f:SetPoint("TOPLEFT", frame.button, "TOPRIGHT", 8, 0)
+	local savedX = frame.win and frame.win.db and frame.win.db.inspectorx
+	local savedY = frame.win and frame.win.db and frame.win.db.inspectory
+	if savedX and savedY then
+		f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", savedX, -savedY)
+	else
+		f:SetPoint("TOPLEFT", frame.button, "TOPRIGHT", 8, 0)
+	end
 	f:SetFrameLevel((frame:GetFrameLevel() or 1) + 6)
+	f:SetMovable(true)
+	f:SetClampedToScreen(true)
 	f:EnableMouse(true)
 	f:SetBackdrop({
 		bgFile = "Interface\\Buttons\\WHITE8X8",
@@ -1429,6 +1437,37 @@ local function ensureInspector(frame)
 		row:SetScript("OnLeave", function() GameTooltip:Hide() end)
 		f.rows[i] = row
 	end
+	f.grip = f:CreateFontString(nil, "OVERLAY")
+	f.grip:SetPoint("TOPRIGHT", f, "TOPRIGHT", -30, -5)
+	f.grip:SetFont(fontPath(frame.win and frame.win.db.barfont, "ABF"), 11, "")
+	f.grip:SetText("...")
+	f.grip:SetTextColor(0.65, 0.75, 0.80, 0.6)
+	f.dragArea = CreateFrame("Frame", nil, f)
+	f.dragArea:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	f.dragArea:SetPoint("TOPRIGHT", f, "TOPRIGHT", -30, 0)
+	f.dragArea:SetHeight(58)
+	f.dragArea:EnableMouse(true)
+	f.dragArea:SetScript("OnEnter", function()
+		GameTooltip:SetOwner(f.dragArea, "ANCHOR_TOP")
+		GameTooltip:ClearLines()
+		GameTooltip:AddLine(L["Drag to move"])
+		GameTooltip:Show()
+	end)
+	f.dragArea:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	f.dragArea:RegisterForDrag("LeftButton")
+	f.dragArea:SetScript("OnDragStart", function()
+		f:StartMoving()
+	end)
+	f.dragArea:SetScript("OnDragStop", function()
+		f:StopMovingOrSizing()
+		local db = f.win and f.win.db
+		if db then
+			local uiLeft = UIParent:GetLeft() or 0
+			local uiTop = UIParent:GetTop() or 0
+			db.inspectorx = (f:GetLeft() or uiLeft) - uiLeft
+			db.inspectory = uiTop - (f:GetTop() or uiTop)
+		end
+	end)
 	f.empty = f:CreateFontString(nil, "OVERLAY")
 	f.empty:SetFont(fontPath(frame.win and frame.win.db.barfont, "ABF"), 11, "")
 	f.empty:SetPoint("CENTER", f.body, "CENTER", 0, 0)
@@ -1479,6 +1518,8 @@ styleInspector = function(win, frame, p)
 		if b.bg then b.bg:SetColorTexture(accent.r, accent.g, accent.b, 0.14) end
 		if b.line then b.line:SetColorTexture(accent.r, accent.g, accent.b, 0.85) end
 	end
+	f.grip:SetFont(fontPath(p.barfont, "ABF"), 11, "")
+	f.grip:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.55)
 	f.colName:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), max(9, min(12, (p.columnheaderfontsize or 8) + 1)), "")
 	f.colName:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.7)
 	f.colName:SetText(L["SPELL"])
