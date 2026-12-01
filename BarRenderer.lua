@@ -1194,6 +1194,11 @@ local function ensureInspector(frame)
 		edgeFile = "Interface\\Buttons\\WHITE8X8",
 		edgeSize = 1,
 	})
+	f.aBg = f:CreateTexture(nil, "BACKGROUND")
+	f.aBg:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	f.aBg:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
+	f.aBg:SetHeight(58)
+	f.aBg:SetColorTexture(0.35, 0.78, 0.90, 0.04)
 	f.kicker = f:CreateFontString(nil, "OVERLAY")
 	f.kicker:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -7)
 	f.icon = f:CreateTexture(nil, "ARTWORK")
@@ -1246,10 +1251,11 @@ local function ensureInspector(frame)
 			refreshInspector(win)
 		end
 	end)
-	f.bStrip = CreateFrame("Button", nil, f)
+	f.bStrip = CreateFrame("Button", nil, f, "BackdropTemplate")
 	f.bStrip:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -60)
 	f.bStrip:SetPoint("TOPRIGHT", f, "TOPRIGHT", -28, -60)
 	f.bStrip:SetHeight(28)
+	f.bStrip:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
 	f.bStrip.bg = f.bStrip:CreateTexture(nil, "BACKGROUND")
 	f.bStrip.bg:SetAllPoints()
 	f.bStrip.bg:SetColorTexture(0.35, 0.78, 0.90, 0.07)
@@ -1326,6 +1332,19 @@ local function ensureInspector(frame)
 		end)
 		f.tabButtons[key] = b
 	end
+	f.colHead = CreateFrame("Frame", nil, f)
+	f.colHead:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -122)
+	f.colHead:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -122)
+	f.colHead:SetHeight(16)
+	f.colName = f.colHead:CreateFontString(nil, "OVERLAY")
+	f.colName:SetPoint("LEFT", f.colHead, "LEFT", 38, 0)
+	f.colA = f.colHead:CreateFontString(nil, "OVERLAY")
+	f.colA:SetPoint("RIGHT", f.colHead, "RIGHT", -112, 0); f.colA:SetWidth(52); f.colA:SetJustifyH("RIGHT")
+	f.colB = f.colHead:CreateFontString(nil, "OVERLAY")
+	f.colB:SetPoint("RIGHT", f.colHead, "RIGHT", -58, 0); f.colB:SetWidth(52); f.colB:SetJustifyH("RIGHT")
+	f.colD = f.colHead:CreateFontString(nil, "OVERLAY")
+	f.colD:SetPoint("RIGHT", f.colHead, "RIGHT", 0, 0); f.colD:SetWidth(50); f.colD:SetJustifyH("RIGHT")
+	f.colHead:Hide()
 	f.body = CreateFrame("Frame", nil, f)
 	f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -122)
 	f.body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
@@ -1364,10 +1383,15 @@ local function ensureInspector(frame)
 		row.bValue:SetWidth(50)
 		row.bValue:SetJustifyH("RIGHT")
 		row.bValue:Hide()
+		row.deltaBg = row:CreateTexture(nil, "BACKGROUND")
+		row.deltaBg:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+		row.deltaBg:SetSize(50, 18)
+		row.deltaBg:SetColorTexture(0.35, 0.78, 0.90, 0.12)
+		row.deltaBg:Hide()
 		row.delta = row:CreateFontString(nil, "OVERLAY")
-		row.delta:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+		row.delta:SetPoint("CENTER", row.deltaBg, "CENTER", 0, 0)
 		row.delta:SetWidth(48)
-		row.delta:SetJustifyH("RIGHT")
+		row.delta:SetJustifyH("CENTER")
 		row.delta:Hide()
 		row:SetScript("OnEnter", function(self)
 			if self.data then
@@ -1436,8 +1460,21 @@ styleInspector = function(win, frame, p)
 		if b.bg then b.bg:SetColorTexture(accent.r, accent.g, accent.b, 0.14) end
 		if b.line then b.line:SetColorTexture(accent.r, accent.g, accent.b, 0.85) end
 	end
+	f.colName:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), max(9, min(12, (p.columnheaderfontsize or 8) + 1)), "")
+	f.colName:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.7)
+	f.colName:SetText(L["SPELL"])
+	f.colA:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), max(9, min(12, (p.columnheaderfontsize or 8) + 1)), "")
+	f.colA:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.9)
+	f.colA:SetText("A")
+	f.colB:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), max(9, min(12, (p.columnheaderfontsize or 8) + 1)), "")
+	f.colB:SetTextColor(accent.r, accent.g, accent.b, 0.9)
+	f.colB:SetText("B")
+	f.colD:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), max(9, min(12, (p.columnheaderfontsize or 8) + 1)), "")
+	f.colD:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.7)
+	f.colD:SetText(L["DELTA"])
 	local rowHeight = max(34, min(48, (p.barheight or 22) + 18))
 	local rowStep = rowHeight + 4
+	local rowTop = (win._inspectorB ~= nil) and 16 or 0
 	f.rowHeight = rowHeight
 	f.rowStep = rowStep
 	local pad = 3 + (p.iconpadding or 0)
@@ -1445,8 +1482,8 @@ styleInspector = function(win, frame, p)
 	for i, row in ipairs(f.rows) do
 		row:SetHeight(rowHeight)
 		row:ClearAllPoints()
-		row:SetPoint("TOPLEFT", f.body, "TOPLEFT", 10, -(i - 1) * rowStep)
-		row:SetPoint("TOPRIGHT", f.body, "TOPRIGHT", -10, -(i - 1) * rowStep)
+		row:SetPoint("TOPLEFT", f.body, "TOPLEFT", 10, -(rowTop + (i - 1) * rowStep))
+		row:SetPoint("TOPRIGHT", f.body, "TOPRIGHT", -10, -(rowTop + (i - 1) * rowStep))
 		row.icon:SetSize(iconSize, iconSize)
 		row.icon:ClearAllPoints()
 		row.icon:SetPoint("LEFT", row, "LEFT", pad, 0)
@@ -1675,6 +1712,7 @@ refreshInspector = function(win)
 	f:SetWidth(compare and (baseWidth + 74) or baseWidth)
 	styleInspector(win, frame, win.db)
 	local accent = f._accent or win.db.valuetextcolor or win.db.title.textcolor or { r = 0.55, g = 0.92, b = 1.00 }
+	f.aBg:SetColorTexture(accent.r, accent.g, accent.b, active == "a" and 0.10 or 0.03)
 	-- Primary player header
 	inspectorIcon(f.icon, a)
 	local aName = a.label or ""
@@ -1695,13 +1733,17 @@ refreshInspector = function(win)
 		strip.name:SetText(ok and text or "B")
 		strip.value:SetText(b.valueText1 or "")
 		strip.clear:Show()
-		strip.bg:SetColorTexture(accent.r, accent.g, accent.b, active == "b" and 0.16 or 0.06)
+		strip.bg:SetColorTexture(accent.r, accent.g, accent.b, active == "b" and 0.12 or 0.04)
+		strip:SetBackdropColor(accent.r, accent.g, accent.b, active == "b" and 0.08 or 0.02)
+		strip:SetBackdropBorderColor(accent.r, accent.g, accent.b, active == "b" and 0.55 or 0.14)
 	else
 		inspectorIcon(strip.icon, {})
 		strip.name:SetText(L["+ Compare"])
 		strip.value:SetText("")
 		strip.clear:Hide()
 		strip.bg:SetColorTexture(accent.r, accent.g, accent.b, active == "b" and 0.16 or 0.04)
+		strip:SetBackdropColor(accent.r, accent.g, accent.b, active == "b" and 0.10 or 0.03)
+		strip:SetBackdropBorderColor(accent.r, accent.g, accent.b, active == "b" and 0.55 or 0.14)
 	end
 	for _, key in ipairs({ "spells", "targets" }) do
 		local tabButton = f.tabButtons[key]
@@ -1712,6 +1754,7 @@ refreshInspector = function(win)
 		if tabButton.bg then tabButton.bg:SetShown(tabButton._active) end
 		tabButton.line:SetShown(tabButton._active)
 	end
+	f.colHead:SetShown(compare)
 	local aRows = buildInspectorRows(win, a, tab)
 	local entries
 	if compare then
@@ -1731,7 +1774,8 @@ refreshInspector = function(win)
 		end
 	end
 	local inspectorHeight = (frame:GetHeight() or 240) + (frame.button:GetHeight() or 30)
-	local maxRows = max(1, floor((inspectorHeight - 122 - 10) / (f.rowStep or 44)))
+	local rowTop = compare and 16 or 0
+	local maxRows = max(1, floor((inspectorHeight - 122 - rowTop - 10) / (f.rowStep or 44)))
 	local p = win.db
 	for i, row in ipairs(f.rows) do
 		local entry = entries[i]
@@ -1744,16 +1788,21 @@ refreshInspector = function(win)
 			if compare then
 				row.value:SetText(entry.a and (entry.a.valueText1 or entry.a.valuetext) or "—")
 				row.bValue:SetText(entry.b and (entry.b.valueText1 or entry.b.valuetext) or "—")
+				local aColor = p.labelcolor or p.valuetextcolor
+				row.value:SetTextColor(aColor.r, aColor.g, aColor.b, 1)
+				row.bValue:SetTextColor(accent.r, accent.g, accent.b, 0.95)
 				local delta = inspectorDelta(entry.a, entry.b)
 				row.delta:SetText(delta)
 				if delta ~= "" and not issecretvalue(delta) then
-					if string.sub(delta, 1, 1) == "+" then
-						row.delta:SetTextColor(0.52, 0.88, 0.58)
-					elseif string.sub(delta, 1, 1) == "-" then
-						row.delta:SetTextColor(0.95, 0.48, 0.42)
-					else
-						row.delta:SetTextColor(0.75, 0.82, 0.88)
-					end
+					local dr, dg, db, da
+					if string.sub(delta, 1, 1) == "+" then dr, dg, db, da = 0.52, 0.88, 0.58, 0.16
+					elseif string.sub(delta, 1, 1) == "-" then dr, dg, db, da = 0.95, 0.48, 0.42, 0.16
+					else dr, dg, db, da = 0.75, 0.82, 0.88, 0.12 end
+					row.delta:SetTextColor(dr, dg, db, 1)
+					row.deltaBg:SetColorTexture(dr, dg, db, da)
+					row.deltaBg:Show()
+				else
+					row.deltaBg:Hide()
 				end
 				local rA, gA, bA = 0.55, 0.78, 0.92
 				if entry.a then rA, gA, bA = getBarColor(entry.a, win, p) end
@@ -1778,6 +1827,7 @@ refreshInspector = function(win)
 				row.value:SetText(data.valueText1 or data.valuetext or "")
 				row.pct:SetText(data.valueText3 or "")
 				row.fillB:Hide()
+				row.deltaBg:Hide()
 				local value = data.value
 				local ratio = 0
 				if type(value) == "number" and not issecretvalue(value) then
@@ -1793,13 +1843,14 @@ refreshInspector = function(win)
 		else
 			row.data = nil
 			row.fillB:Hide()
+			row.deltaBg:Hide()
 			row:Hide()
 		end
 	end
 	f.empty:SetShown(#entries == 0)
 	f.empty:SetText(L["No details available"])
 	if compare then
-		f.footer:SetText(L["A/B: click a header to choose a slot · Shift-click for full view"])
+		f.footer:SetText(L["A/B: choose A or B above, then click a row · Shift-click for full view"])
 	else
 		f.footer:SetText(L["Click another row to compare · Shift-click for full view"])
 	end
