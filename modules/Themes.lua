@@ -947,7 +947,7 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 		Skada:tcopy(win.db, resolved, {
 			"name", "display", "set", "mode", "wipemode", "returnaftercombat", "modeincombat",
 			"hidden", "barslocked", "clickthrough", "x", "y", "point",
-			"animaterows", "stickytotal", "compact", "showself", "showlenses",
+			"animaterows", "stickytotal", "compact", "showself",
 			"ledgersummary", "ledgertransparent",
 		})
 		local themeBg = resolved.background and resolved.background.color

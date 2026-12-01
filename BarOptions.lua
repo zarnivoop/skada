@@ -567,18 +567,6 @@ local function AddDisplayOptions(win, options)
 				end,
 			},
 
-			showlenses = {
-				type="toggle",
-				name=L["Lens switcher"],
-				desc=L["Optional experimental strip above the bars. Leave off for the compact title and pinned inspector."],
-				order=0.6,
-				get=function() return db.showlenses == true end,
-				set=function()
-					db.showlenses = db.showlenses ~= true
-					Skada:ApplySettings()
-				end,
-			},
-
 			titleset = {
 				type="toggle",
 				name=L["Include set"],

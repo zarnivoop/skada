@@ -10,7 +10,7 @@ globals = {
     "tinsert", "tremove", "unpack", "Enum", "GetPowerTypeInfo", "UnitPower",
     "UnitPowerMax", "UnitPowerType", "GetSpellCount", "GetSpellPowerCost",
     "GetSpellBaseDamage", "CLASS_ICON_TCOORDS", "GetCursorPosition",
-    "IsShiftKeyDown", "IsControlKeyDown", "IsAltKeyDown", "UnitName", "UnitClass",
+    "IsShiftKeyDown", "IsControlKeyDown", "UnitName", "UnitClass",
     "CreateColor", "UnitIsPlayer", "UnitLevel", "InCombatLockdown", "GetTime", "time",
     "GetScreenWidth", "GetScreenHeight", "GetBuildInfo", "GetNumSubgroupMembers",
     "GetNumGroupMembers", "UnitExists", "UnitIsUnit", "UnitInParty",

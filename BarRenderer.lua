@@ -550,208 +550,6 @@ local function applyTitleAndActions(win, frame, p)
 	updateTitleHover(frame)
 end
 
-local LENS_ORDER = { "rank", "compare", "timeline", "ledger" }
-local LENS_LABEL = {
-	rank = "Rank",
-	compare = "Compare",
-	timeline = "Timeline",
-	ledger = "Ledger",
-}
-
-local function findModeByName(name)
-	for _, mode in ipairs(Skada:GetModes()) do
-		if mode:GetName() == name then return mode end
-	end
-	return nil
-end
-
-local function setLensActive(frame, key)
-	if not frame or not frame.lens then return end
-	for _, lensKey in ipairs(LENS_ORDER) do
-		local button = frame.lens.buttons[lensKey]
-		if button then
-			local active = lensKey == key
-			button._active = active
-			if button.text then button.text:SetTextColor(active and 0.92 or 0.51, active and 1.00 or 0.67, active and 1.00 or 0.73, active and 1 or 0.8) end
-			if button.activeBg then button.activeBg:SetShown(active) end
-			if button.line then button.line:SetShown(active) end
-		end
-	end
-end
-
-local function switchLens(win, key)
-	if not win or not win.db or win.db.showlenses ~= true then return end
-	local frame = win.bargroup
-	if key == "rank" then
-		local mode = win._lensRankMode
-		if not mode then
-			mode = win.selectedmode or findModeByName(L["Damage"])
-		end
-		if mode then win:DisplayMode(mode) end
-		win._lens = "rank"
-	elseif key == "compare" then
-		if win.selectedmode and win.selectedmode:GetName() ~= L["Compare"] then
-			win._lensRankMode = win.selectedmode
-		end
-		local mode = findModeByName(L["Compare"])
-		if not mode then return end
-		win:DisplayMode(mode)
-		win._lens = "compare"
-	elseif key == "timeline" then
-		if win.selectedmode and win.selectedmode:GetName() ~= L["Compare"] then
-			win._lensRankMode = win.selectedmode
-		end
-		win:DisplaySets()
-		win._lens = "timeline"
-	elseif key == "ledger" then
-		win._lens = "ledger"
-		win:SwitchDisplay("ledger")
-		return
-	end
-	setLensActive(frame, win._lens or "rank")
-end
-
-local function startLensPeek(frame)
-	if frame._peek then return end
-	local win = frame.win
-	if not win or InCombatLockdown() then return end
-	local compare = findModeByName(L["Compare"])
-	if not compare or win.selectedmode == compare then return end
-	frame._peek = { lens = win._lens or "rank", mode = win.selectedmode }
-	win:DisplayMode(compare)
-	win._lens = "compare"
-	setLensActive(frame, "compare")
-end
-
-local function stopLensPeek(frame)
-	local peek = frame._peek
-	if not peek then return end
-	frame._peek = nil
-	local win = frame.win
-	if not win then return end
-	if peek.mode then
-		win:DisplayMode(peek.mode)
-	elseif peek.lens == "timeline" then
-		win:DisplaySets()
-	end
-	win._lens = peek.lens
-	setLensActive(frame, peek.lens)
-end
-
-local function updateLensPeek(frame)
-	local lens = frame.lens
-	if not lens or not lens:IsShown() or not lens.buttons.compare then return end
-	local hover = lens.buttons.compare:IsMouseOver()
-	if frame._peek then
-		if not IsAltKeyDown() or not hover or InCombatLockdown() then
-			stopLensPeek(frame)
-		end
-	elseif hover and IsAltKeyDown() and not InCombatLockdown() then
-		startLensPeek(frame)
-	end
-end
-
-local function createLensBar(frame, win)
-	local lens = CreateFrame("Frame", nil, frame, "BackdropTemplate")
-	lens:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 0)
-	lens:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, 0)
-	lens:SetHeight(30)
-	lens:SetFrameLevel((frame:GetFrameLevel() or 1) + 4)
-	lens.buttons = {}
-	local previous
-	for _, key in ipairs(LENS_ORDER) do
-		local button = CreateFrame("Button", nil, lens)
-		button:SetHeight(30)
-		button:SetWidth(82)
-		if previous then
-			button:SetPoint("LEFT", previous, "RIGHT", 0, 0)
-		else
-			button:SetPoint("LEFT", lens, "LEFT", 8, 0)
-		end
-		button.activeBg = button:CreateTexture(nil, "BACKGROUND")
-		button.activeBg:SetAllPoints()
-		button.activeBg:SetColorTexture(0.35, 0.78, 0.90, 0.10)
-		button.activeBg:Hide()
-		button.text = button:CreateFontString(nil, "OVERLAY")
-		button.text:SetFont(fontPath(win.db and win.db.title and win.db.title.font or "Cinzel", "Cinzel"), 11, "")
-		button.text:SetPoint("CENTER", button, "CENTER", 0, 1)
-		button.text:SetText(L[LENS_LABEL[key]] or LENS_LABEL[key])
-		button.line = button:CreateTexture(nil, "ARTWORK")
-		button.line:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 8, 0)
-		button.line:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -8, 0)
-		button.line:SetHeight(2)
-		button.line:SetColorTexture(0.55, 0.92, 1.00, 0.85)
-		button.line:Hide()
-		button:SetScript("OnClick", function()
-			if key == "compare" and IsAltKeyDown() then
-				return
-			end
-			switchLens(win, key)
-		end)
-		button:SetScript("OnEnter", function(self)
-			self.text:SetTextColor(0.92, 1.00, 1.00, 1)
-			if key == "compare" then
-				GameTooltip:SetOwner(self, "ANCHOR_TOP")
-				GameTooltip:ClearLines()
-				GameTooltip:AddLine(L["Hold Alt to peek at Compare"])
-				GameTooltip:Show()
-			end
-		end)
-		button:SetScript("OnLeave", function(self)
-			GameTooltip:Hide()
-			setLensActive(frame, win._lens or "rank")
-		end)
-		lens.buttons[key] = button
-		previous = button
-	end
-	lens.hint = lens:CreateFontString(nil, "OVERLAY")
-	lens.hint:SetFont(fontPath(win.db and win.db.title and win.db.title.font or "Cinzel", "Cinzel"), 9, "")
-	lens.hint:SetPoint("RIGHT", lens, "RIGHT", -10, 0)
-	lens.hint:SetText(L["ALT · PEEK"])
-	frame.lens = lens
-	setLensActive(frame, win._lens or "rank")
-	return lens
-end
-
-local function applyLensStyle(win, frame, p)
-	local lens = frame.lens
-	if not lens then return end
-	lens:SetHeight(30)
-	lens:SetBackdrop({
-		bgFile = "Interface\\Buttons\\WHITE8X8",
-		edgeFile = "Interface\\Buttons\\WHITE8X8",
-		edgeSize = 1,
-	})
-	local bg = p.background and p.background.color or { r = 0.01, g = 0.03, b = 0.04, a = 0.8 }
-	lens:SetBackdropColor(bg.r, bg.g, bg.b, min(1, (bg.a or 0.8) * 0.72))
-	local border = p.title and p.title.bordercolor or { r = 0.3, g = 0.7, b = 0.8, a = 0.3 }
-	lens:SetBackdropBorderColor(border.r, border.g, border.b, border.a or 0.3)
-	local font = fontPath(p.title and p.title.font or "Cinzel", "Cinzel")
-	local buttonWidth = min(82, max(52, ((frame:GetWidth() or 470) - 16) / 4))
-	if lens.hint then
-		lens.hint:SetFont(font, 9, "")
-		lens.hint:SetTextColor((p.columnheadertextcolor or p.title.textcolor).r, (p.columnheadertextcolor or p.title.textcolor).g, (p.columnheadertextcolor or p.title.textcolor).b, 0.55)
-		lens.hint:SetShown((frame:GetWidth() or 470) >= 400)
-	end
-	local previous
-	for _, key in ipairs(LENS_ORDER) do
-		local button = lens.buttons[key]
-		if button then
-			button:SetWidth(buttonWidth)
-			button:ClearAllPoints()
-			if previous then
-				button:SetPoint("LEFT", previous, "RIGHT", 0, 0)
-			else
-				button:SetPoint("LEFT", lens, "LEFT", 8, 0)
-			end
-			button.text:SetFont(font, 11, "")
-			button.text:SetText(L[LENS_LABEL[key]] or LENS_LABEL[key])
-			previous = button
-		end
-	end
-	setLensActive(frame, win._lens or "rank")
-end
-
 local function createShell(win)
 	local frameName = "SkadaBarWindow" .. (win.db.name or "window")
 	local frame = _G[frameName]
@@ -774,7 +572,6 @@ local function createShell(win)
 		self._elapsed = 0
 		if frame:IsShown() then
 			updateTitleHover(frame)
-			updateLensPeek(frame)
 		end
 	end)
 	frame.hoverTicker = hoverTicker
@@ -797,11 +594,9 @@ local function createShell(win)
 		end
 	end)
 
-	frame.lens = createLensBar(frame, win)
-
 	frame.button = CreateFrame("Button", nil, frame)
-	frame.button:SetPoint("BOTTOMLEFT", frame.lens, "TOPLEFT", 0, 0)
-	frame.button:SetPoint("BOTTOMRIGHT", frame.lens, "TOPRIGHT", 0, 0)
+	frame.button:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 0)
+	frame.button:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, 0)
 	frame.button:RegisterForDrag("LeftButton")
 	frame.button:SetScript("OnDragStart", function(self)
 		local w = self:GetParent().win
@@ -1046,7 +841,6 @@ local function setRowStyle(row, data, win, p, hasIcon)
 end
 
 function mod:Create(window, isNew)
-	if window._lens == "ledger" then window._lens = "rank" end
 	local frame = createShell(window)
 	window.bargroup = frame
 	frame.win = window
@@ -1064,7 +858,6 @@ end
 function mod:Destroy(win)
 	if win.bargroup then
 		stopAnimator(win.bargroup)
-		if win.bargroup._peek then stopLensPeek(win.bargroup) end
 		if win.bargroup.inspector then win.bargroup.inspector:Hide() end
 		win.bargroup:Hide()
 		win.bargroup.win = nil
@@ -1163,19 +956,12 @@ function mod:Layout(win)
 	frame.rowSpacing = snapPixels(barSpacing, scale)
 	frame:SetWidth(p.barwidth or 470)
 	frame:SetHeight(p.background.height or 300)
-	if frame.button then frame.button:SetHeight(p.title.height or 30) end
-	local lensVisible = p.showlenses == true
 	if frame.button then
+		frame.button:SetHeight(p.title.height or 30)
 		frame.button:ClearAllPoints()
-		if lensVisible and frame.lens then
-			frame.button:SetPoint("BOTTOMLEFT", frame.lens, "TOPLEFT", 0, 0)
-			frame.button:SetPoint("BOTTOMRIGHT", frame.lens, "TOPRIGHT", 0, 0)
-		else
-			frame.button:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 0)
-			frame.button:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, 0)
-		end
+		frame.button:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 0)
+		frame.button:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, 0)
 	end
-	if frame.lens then frame.lens:SetShown(lensVisible) end
 	if p.strata then frame:SetFrameStrata(p.strata) end
 	frame:SetScale(p.scale or 1)
 	frame:SetBackdrop({
@@ -1221,17 +1007,14 @@ function mod:Layout(win)
 		updateColumnHeader(frame, win, buildColumnSpec(win))
 	end
 	applyTitleAndActions(win, frame, p)
-	applyLensStyle(win, frame, p)
 	styleInspector(win, frame, p)
 	setButtonsOpacity(frame, (p.hoverbuttons ~= false) and (frame._titleHover and 1 or 0) or 0.25)
 	if frame.resizeButton then frame.resizeButton:SetShown(not p.barslocked) end
 	frame:EnableMouse(not p.clickthrough)
 	if p.enabletitle == false then
 		if frame.button then frame.button:Hide() end
-		if frame.lens then frame.lens:Hide() end
 	else
 		if frame.button then frame.button:Show() end
-		if frame.lens then frame.lens:SetShown(p.showlenses == true) end
 	end
 end
 
@@ -1948,7 +1731,6 @@ refreshInspector = function(win)
 		end
 	end
 	local inspectorHeight = (frame:GetHeight() or 240) + (frame.button:GetHeight() or 30)
-		+ ((win.db.showlenses == true) and 30 or 0)
 	local maxRows = max(1, floor((inspectorHeight - 122 - 10) / (f.rowStep or 44)))
 	local p = win.db
 	for i, row in ipairs(f.rows) do
@@ -2569,7 +2351,6 @@ end
 function mod:Hide(win)
 	if win.bargroup then
 		stopAnimator(win.bargroup)
-		if win.bargroup._peek then stopLensPeek(win.bargroup) end
 		if win.bargroup.inspector then win.bargroup.inspector:Hide() end
 		win.bargroup:Hide()
 	end

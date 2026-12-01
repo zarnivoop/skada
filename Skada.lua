@@ -506,8 +506,6 @@ function Window:SwitchDisplay(name)
 	local function titleOffset(key)
 		if key ~= "bar" then return 0 end
 		local height = (self.db.title and self.db.title.height) or 30
-		-- The bar display has a lens strip between the title and the rows.
-		if self.db.enabletitle ~= false and self.db.showlenses == true then height = height + 30 end
 		return height * (keepScale or 1)
 	end
 	local visualTop = keepY and (keepY + titleOffset(oldName)) or nil
@@ -659,11 +657,6 @@ function Window:DisplayMode(mode)
 
 	self.selectedplayer = nil
 	self.selectedmode = mode
-	if self._lens == "timeline" then
-		self._lens = "rank"
-	elseif self._lens == "compare" and mode and mode.GetName and mode:GetName() ~= L["Compare"] then
-		self._lens = "rank"
-	end
 	if not self.selectedset then
 		self.selectedset = "current"
 	end

@@ -600,7 +600,6 @@ function mod:Create(window, isnew)
 		barsButton:SetScript("OnClick", function()
 			local win = frame.win
 			if not win then return end
-			win._lens = "rank"
 			Skada:SwitchWindowDisplay(win.db.name, "bar")
 		end)
 		barsButton:SetScript("OnEnter", function(self)
