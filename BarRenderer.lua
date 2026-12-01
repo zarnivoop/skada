@@ -405,6 +405,18 @@ local function createRow(frame)
 	row.iconFrame = CreateFrame("Frame", nil, row)
 	row.iconFrame:SetAllPoints(row.icon)
 	row.iconFrame:EnableMouse(false)
+	row.pinBadge = CreateFrame("Frame", nil, row)
+	row.pinBadge:SetSize(12, 12)
+	row.pinBadge:SetPoint("BOTTOMRIGHT", row.icon, "BOTTOMRIGHT", 1, -1)
+	row.pinBadge.bg = row.pinBadge:CreateTexture(nil, "BACKGROUND")
+	row.pinBadge.bg:SetAllPoints()
+	row.pinBadge.bg:SetColorTexture(0.01, 0.03, 0.04, 0.88)
+	row.pinBadge.text = row.pinBadge:CreateFontString(nil, "OVERLAY")
+	row.pinBadge.text:SetPoint("CENTER", row.pinBadge, "CENTER", 0, 0)
+	row.pinBadge.text:SetFont("Fonts\\FRIZQT__.TTF", 9, "")
+	row.pinBadge.text:SetText("+")
+	row.pinBadge:EnableMouse(false)
+	row.pinBadge:Hide()
 	row.label = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	row.label:SetWordWrap(false)
 	row.label:SetFont(frame._fontPath or "Fonts\\FRIZQT__.TTF", frame._fontSize or 13, frame._fontFlags or "")
@@ -632,6 +644,7 @@ local function createShell(win)
 		GameTooltip:ClearLines()
 		GameTooltip:AddLine(L["Left click: mode"])
 		GameTooltip:AddLine(L["Right click: segment"])
+		GameTooltip:AddLine(L["Player icon +: compare"])
 		GameTooltip:Show()
 	end)
 	frame.button:SetScript("OnLeave", function(self)
@@ -1018,6 +1031,17 @@ function mod:Layout(win)
 	end
 end
 
+local function canPinRow(win, row)
+	if not win or not win.metadata or not row then return false end
+	if win.metadata.click or win.metadata.is_modelist or win.metadata.isspelllist
+		or win.metadata.istargetlist or win.metadata.issetlist then
+		return false
+	end
+	if not (win.metadata.click1 or win.metadata.click2) then return false end
+	if not issecretvalue(row.id) and row.id == "total" then return false end
+	return true
+end
+
 local function setIcon(row, data, win, p)
 	if p.compact or p.showicons == false then
 		if row.icon:IsShown() then row.icon:Hide() end
@@ -1053,6 +1077,7 @@ local function setIcon(row, data, win, p)
 		row._iconOffset = 2
 		row._specKey = nil
 		row.iconFrame:EnableMouse(false)
+		if row.pinBadge then row.pinBadge:Hide() end
 		return false
 	end
 	local ok = pcall(row.icon.SetTexture, row.icon, icon)
@@ -1062,6 +1087,7 @@ local function setIcon(row, data, win, p)
 		row._iconOffset = 2
 		row._specKey = nil
 		row.iconFrame:EnableMouse(false)
+		if row.pinBadge then row.pinBadge:Hide() end
 		return false
 	end
 	if coord then
@@ -1073,6 +1099,14 @@ local function setIcon(row, data, win, p)
 	layoutRowIcon(row, p)
 	row.iconFrame:EnableMouse(not p.clickthrough)
 	row.iconFrame.bar = row
+	if row.pinBadge and canPinRow(win, row) then
+		local accent = p.valuetextcolor or p.title.textcolor or { r = 0.55, g = 0.92, b = 1.00 }
+		row.pinBadge.text:SetFont(fontPath(p.barfont, "ABF"), 9, "")
+		row.pinBadge.text:SetTextColor(accent.r, accent.g, accent.b, 1)
+		row.pinBadge:Show()
+	elseif row.pinBadge then
+		row.pinBadge:Hide()
+	end
 	return true
 end
 
@@ -1087,6 +1121,13 @@ local function iconEnter(iconFrame)
 	elseif row.link then
 		Skada:SetTooltipPosition(GameTooltip, win.bargroup)
 		GameTooltip:SetHyperlink(row.link)
+		GameTooltip:Show()
+	else
+		Skada:SetTooltipPosition(GameTooltip, win.bargroup)
+		Skada:ShowTooltip(win, row.id, row.text)
+	end
+	if canPinRow(win, row) then
+		GameTooltip:AddLine(L["Click a player icon to compare"], 0.55, 0.92, 1.00, 1)
 		GameTooltip:Show()
 	end
 end
@@ -1117,9 +1158,6 @@ local function rowClick(row, button)
 		win.metadata.click(win, row.id, row.text, button)
 	elseif button == "RightButton" then
 		win:RightClick()
-	elseif button == "LeftButton" and not IsShiftKeyDown() and not IsControlKeyDown()
-		and not win.metadata.click and (click1 or click2) then
-		pinInspector(win, row)
 	elseif click2 and IsShiftKeyDown() then
 		showMode(win, row.id, row.text, click2)
 	elseif click3 and IsControlKeyDown() then
@@ -1140,6 +1178,10 @@ local function rowEnter(row)
 	win._hoverSpell = row.spellData
 	Skada:SetTooltipPosition(GameTooltip, win.bargroup)
 	Skada:ShowTooltip(win, row.id, row.text)
+	if canPinRow(win, row) then
+		GameTooltip:AddLine(L["Click + on the player icon to compare"], 0.55, 0.92, 1.00, 1)
+		GameTooltip:Show()
+	end
 end
 
 local function rowLeave(row)
@@ -1917,6 +1959,7 @@ local function resetRowForUse(row)
 	row.iconSize = 0
 	row._iconOffset = 2
 	row._barTexture = nil
+	if row.pinBadge then row.pinBadge:Hide() end
 	row._anim = nil
 	row._targetWidth = nil
 	row._currentWidth = nil
@@ -1925,6 +1968,7 @@ local function resetRowForUse(row)
 	if row.overfill then row.overfill:Hide() end
 	if row.hover then row.hover:Hide() end
 	if row.pinMark then row.pinMark:Hide() end
+	if row.pinBadge then row.pinBadge:Hide() end
 end
 
 local function acquireRow(frame)
@@ -1940,8 +1984,11 @@ local function acquireRow(frame)
 		row.iconFrame:SetScript("OnEnter", iconEnter)
 		row.iconFrame:SetScript("OnLeave", function() GameTooltip:Hide() end)
 		row.iconFrame:SetScript("OnMouseDown", function(iconFrame, button)
-			if button == "LeftButton" and not IsShiftKeyDown() then
-				rowClick(iconFrame.bar, button)
+			local bar = iconFrame.bar
+			if button == "LeftButton" and not IsShiftKeyDown() and canPinRow(bar.win, bar) then
+				pinInspector(bar.win, bar)
+			else
+				rowClick(bar, button)
 			end
 		end)
 	end
