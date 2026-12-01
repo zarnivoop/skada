@@ -1179,7 +1179,7 @@ local function rowEnter(row)
 	Skada:SetTooltipPosition(GameTooltip, win.bargroup)
 	Skada:ShowTooltip(win, row.id, row.text)
 	if canPinRow(win, row) then
-		GameTooltip:AddLine(L["Click + on the player icon to compare"], 0.55, 0.92, 1.00, 1)
+		GameTooltip:AddLine(L["Click + on the player icon to compare or remove"], 0.55, 0.92, 1.00, 1)
 		GameTooltip:Show()
 	end
 end
@@ -1228,7 +1228,6 @@ local function ensureInspector(frame)
 	local f = CreateFrame("Frame", nil, frame, "BackdropTemplate")
 	f:SetWidth(292)
 	f:SetPoint("TOPLEFT", frame.button, "TOPRIGHT", 8, 0)
-	f:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", 8, 0)
 	f:SetFrameLevel((frame:GetFrameLevel() or 1) + 6)
 	f:EnableMouse(true)
 	f:SetBackdrop({
@@ -1266,7 +1265,6 @@ local function ensureInspector(frame)
 		if win then
 			win._inspector = nil
 			win._inspectorB = nil
-			win._inspectorActive = nil
 			win._inspectorTab = nil
 			if win.bargroup then
 				for _, r in ipairs(win.bargroup.rows or {}) do
@@ -1286,13 +1284,6 @@ local function ensureInspector(frame)
 	f.aActive:SetWidth(2)
 	f.aActive:SetColorTexture(0.55, 0.92, 1.00, 0.85)
 	f.aActive:Hide()
-	f.aButton:SetScript("OnClick", function()
-		local win = f.win
-		if win and win._inspector then
-			win._inspectorActive = "a"
-			refreshInspector(win)
-		end
-	end)
 	f.bStrip = CreateFrame("Button", nil, f, "BackdropTemplate")
 	f.bStrip:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -60)
 	f.bStrip:SetPoint("TOPRIGHT", f, "TOPRIGHT", -28, -60)
@@ -1325,14 +1316,6 @@ local function ensureInspector(frame)
 		local win = f.win
 		if win then
 			win._inspectorB = nil
-			win._inspectorActive = "a"
-			refreshInspector(win)
-		end
-	end)
-	f.bStrip:SetScript("OnClick", function()
-		local win = f.win
-		if win and win._inspector then
-			win._inspectorActive = "b"
 			refreshInspector(win)
 		end
 	end)
@@ -1737,11 +1720,7 @@ refreshInspector = function(win)
 	end
 	local f = ensureInspector(frame)
 	f.win = win
-	local active = win._inspectorActive
-	if active ~= "a" and active ~= "b" then
-		active = b and "b" or "a"
-		win._inspectorActive = active
-	end
+	local active = b and "b" or "a"
 	local tab = win._inspectorTab or a.tab
 	if tab == "targets" and not win.metadata.click2 then tab = "spells" end
 	if tab == "spells" and not win.metadata.click1 then tab = "targets" end
@@ -1754,7 +1733,7 @@ refreshInspector = function(win)
 	f:SetWidth(compare and (baseWidth + 74) or baseWidth)
 	styleInspector(win, frame, win.db)
 	local accent = f._accent or win.db.valuetextcolor or win.db.title.textcolor or { r = 0.55, g = 0.92, b = 1.00 }
-	f.aBg:SetColorTexture(accent.r, accent.g, accent.b, active == "a" and 0.10 or 0.03)
+	f.aBg:SetColorTexture(accent.r, accent.g, accent.b, 0.03)
 	-- Primary player header
 	inspectorIcon(f.icon, a)
 	local aName = a.label or ""
@@ -1764,7 +1743,7 @@ refreshInspector = function(win)
 	end
 	f.name:SetText(aName)
 	f.sub:SetText(inspectorSub(a))
-	f.aActive:SetShown(active == "a")
+	f.aActive:Hide()
 	f.kicker:SetText(compare and L["PINNED PLAYERS"] or L["PINNED PLAYER"])
 	-- Second slot
 	local strip = f.bStrip
@@ -1775,17 +1754,17 @@ refreshInspector = function(win)
 		strip.name:SetText(ok and text or "B")
 		strip.value:SetText(b.valueText1 or "")
 		strip.clear:Show()
-		strip.bg:SetColorTexture(accent.r, accent.g, accent.b, active == "b" and 0.12 or 0.04)
-		strip:SetBackdropColor(accent.r, accent.g, accent.b, active == "b" and 0.08 or 0.02)
-		strip:SetBackdropBorderColor(accent.r, accent.g, accent.b, active == "b" and 0.55 or 0.14)
+		strip.bg:SetColorTexture(accent.r, accent.g, accent.b, 0.04)
+		strip:SetBackdropColor(accent.r, accent.g, accent.b, 0.02)
+		strip:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.14)
 	else
 		inspectorIcon(strip.icon, {})
 		strip.name:SetText(L["+ Compare"])
 		strip.value:SetText("")
 		strip.clear:Hide()
-		strip.bg:SetColorTexture(accent.r, accent.g, accent.b, active == "b" and 0.16 or 0.04)
-		strip:SetBackdropColor(accent.r, accent.g, accent.b, active == "b" and 0.10 or 0.03)
-		strip:SetBackdropBorderColor(accent.r, accent.g, accent.b, active == "b" and 0.55 or 0.14)
+		strip.bg:SetColorTexture(accent.r, accent.g, accent.b, 0.04)
+		strip:SetBackdropColor(accent.r, accent.g, accent.b, 0.03)
+		strip:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.14)
 	end
 	for _, key in ipairs({ "spells", "targets" }) do
 		local tabButton = f.tabButtons[key]
@@ -1815,10 +1794,15 @@ refreshInspector = function(win)
 			end
 		end
 	end
-	local inspectorHeight = (frame:GetHeight() or 240) + (frame.button:GetHeight() or 30)
-	local rowTop = compare and 16 or 0
-	local maxRows = max(1, floor((inspectorHeight - 122 - rowTop - 10) / (f.rowStep or 44)))
 	local p = win.db
+	local rowTop = compare and 16 or 0
+	local step = f.rowStep or 44
+	local desired = 122 + rowTop + #entries * step + 26
+	local uiTop = UIParent and UIParent:GetTop()
+	local top = f:GetTop() or frame:GetTop()
+	local available = (uiTop and top) and (uiTop - top - 8) or 600
+	f:SetHeight(max(180, min(desired, max(180, available))))
+	local maxRows = max(1, floor((f:GetHeight() - 122 - rowTop - 10) / step))
 	for i, row in ipairs(f.rows) do
 		local entry = entries[i]
 		local data = entry and (entry.a or entry.b)
@@ -1892,9 +1876,9 @@ refreshInspector = function(win)
 	f.empty:SetShown(#entries == 0)
 	f.empty:SetText(L["No details available"])
 	if compare then
-		f.footer:SetText(L["A/B: choose A or B above, then click a row · Shift-click for full view"])
+		f.footer:SetText(L["Click + to add or remove · newest two shown · Shift-click for full view"])
 	else
-		f.footer:SetText(L["Click another row to compare · Shift-click for full view"])
+		f.footer:SetText(L["Click + on another player to compare · Shift-click for full view"])
 	end
 	updateInspectorMarks(win)
 	f:Show()
@@ -1916,24 +1900,29 @@ pinInspector = function(win, row)
 		tab = win.metadata.click1 and "spells" or "targets",
 	}
 	local a, b = win._inspector, win._inspectorB
-	if not a then
+	local function same(chosen)
+		if not chosen then return false end
+		if not issecretvalue(chosen.id) and not issecretvalue(state.id) and chosen.id ~= nil then
+			return chosen.id == state.id
+		end
+		return false
+	end
+	if not a and b then
+		a, b = b, nil
+	end
+	if same(a) then
+		win._inspector = b
+		win._inspectorB = nil
+	elseif same(b) then
+		win._inspectorB = nil
+	elseif not a then
 		win._inspector = state
 		win._inspectorB = nil
-		win._inspectorActive = "a"
 	elseif not b then
-		if not issecretvalue(a.id) and not issecretvalue(state.id) and a.id == state.id then
-			win._inspectorActive = "a"
-		else
-			win._inspectorB = state
-			win._inspectorActive = "b"
-		end
-	elseif not issecretvalue(a.id) and not issecretvalue(state.id) and a.id == state.id then
-		win._inspectorActive = "a"
-	elseif not issecretvalue(b.id) and not issecretvalue(state.id) and b.id == state.id then
-		win._inspectorActive = "b"
-	elseif win._inspectorActive == "a" then
-		win._inspector = state
+		win._inspector = a
+		win._inspectorB = state
 	else
+		win._inspector = b
 		win._inspectorB = state
 	end
 	if not win._inspectorTab then win._inspectorTab = state.tab end
