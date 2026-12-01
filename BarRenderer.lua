@@ -405,18 +405,6 @@ local function createRow(frame)
 	row.iconFrame = CreateFrame("Frame", nil, row)
 	row.iconFrame:SetAllPoints(row.icon)
 	row.iconFrame:EnableMouse(false)
-	row.pinBadge = CreateFrame("Frame", nil, row)
-	row.pinBadge:SetSize(12, 12)
-	row.pinBadge:SetPoint("BOTTOMRIGHT", row.icon, "BOTTOMRIGHT", 1, -1)
-	row.pinBadge.bg = row.pinBadge:CreateTexture(nil, "BACKGROUND")
-	row.pinBadge.bg:SetAllPoints()
-	row.pinBadge.bg:SetColorTexture(0.01, 0.03, 0.04, 0.88)
-	row.pinBadge.text = row.pinBadge:CreateFontString(nil, "OVERLAY")
-	row.pinBadge.text:SetPoint("CENTER", row.pinBadge, "CENTER", 0, 0)
-	row.pinBadge.text:SetFont("Fonts\\FRIZQT__.TTF", 9, "")
-	row.pinBadge.text:SetText("+")
-	row.pinBadge:EnableMouse(false)
-	row.pinBadge:Hide()
 	row.label = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	row.label:SetWordWrap(false)
 	row.label:SetFont(frame._fontPath or "Fonts\\FRIZQT__.TTF", frame._fontSize or 13, frame._fontFlags or "")
@@ -644,7 +632,7 @@ local function createShell(win)
 		GameTooltip:ClearLines()
 		GameTooltip:AddLine(L["Left click: mode"])
 		GameTooltip:AddLine(L["Right click: segment"])
-		GameTooltip:AddLine(L["Player icon +: compare"])
+		GameTooltip:AddLine(L["Player icon: compare"])
 		GameTooltip:Show()
 	end)
 	frame.button:SetScript("OnLeave", function(self)
@@ -1077,7 +1065,6 @@ local function setIcon(row, data, win, p)
 		row._iconOffset = 2
 		row._specKey = nil
 		row.iconFrame:EnableMouse(false)
-		if row.pinBadge then row.pinBadge:Hide() end
 		return false
 	end
 	local ok = pcall(row.icon.SetTexture, row.icon, icon)
@@ -1087,7 +1074,6 @@ local function setIcon(row, data, win, p)
 		row._iconOffset = 2
 		row._specKey = nil
 		row.iconFrame:EnableMouse(false)
-		if row.pinBadge then row.pinBadge:Hide() end
 		return false
 	end
 	if coord then
@@ -1099,14 +1085,6 @@ local function setIcon(row, data, win, p)
 	layoutRowIcon(row, p)
 	row.iconFrame:EnableMouse(not p.clickthrough)
 	row.iconFrame.bar = row
-	if row.pinBadge and canPinRow(win, row) then
-		local accent = p.valuetextcolor or p.title.textcolor or { r = 0.55, g = 0.92, b = 1.00 }
-		row.pinBadge.text:SetFont(fontPath(p.barfont, "ABF"), 9, "")
-		row.pinBadge.text:SetTextColor(accent.r, accent.g, accent.b, 1)
-		row.pinBadge:Show()
-	elseif row.pinBadge then
-		row.pinBadge:Hide()
-	end
 	return true
 end
 
@@ -1179,7 +1157,7 @@ local function rowEnter(row)
 	Skada:SetTooltipPosition(GameTooltip, win.bargroup)
 	Skada:ShowTooltip(win, row.id, row.text)
 	if canPinRow(win, row) then
-		GameTooltip:AddLine(L["Click + on the player icon to compare or remove"], 0.55, 0.92, 1.00, 1)
+		GameTooltip:AddLine(L["Click the player icon to compare or remove"], 0.55, 0.92, 1.00, 1)
 		GameTooltip:Show()
 	end
 end
@@ -1203,6 +1181,7 @@ local function rowWheel(row, direction)
 end
 
 local refreshInspector
+local updateInspectorMarks
 
 local function inspectorIcon(texture, data)
 	if data and not issecretvalue(data.icon) and data.icon and data.icon ~= 0 then
@@ -1243,27 +1222,44 @@ local function ensureInspector(frame)
 		edgeFile = "Interface\\Buttons\\WHITE8X8",
 		edgeSize = 1,
 	})
-	f.aBg = f:CreateTexture(nil, "BACKGROUND")
-	f.aBg:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-	f.aBg:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-	f.aBg:SetHeight(58)
-	f.aBg:SetColorTexture(0.35, 0.78, 0.90, 0.04)
 	f.kicker = f:CreateFontString(nil, "OVERLAY")
 	f.kicker:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -7)
+	f.aCard = CreateFrame("Frame", nil, f, "BackdropTemplate")
+	f.aCard:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -20)
+	f.aCard:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -20)
+	f.aCard:SetHeight(46)
+	f.aCard:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+	f.aCard.tag = f.aCard:CreateFontString(nil, "OVERLAY")
+	f.aCard.tag:SetPoint("TOPLEFT", f.aCard, "TOPLEFT", 8, -3)
+	f.aCard.tag:SetText("A")
 	f.icon = f:CreateTexture(nil, "ARTWORK")
-	f.icon:SetSize(32, 32)
-	f.icon:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -21)
+	f.icon:SetSize(24, 24)
+	f.icon:SetPoint("BOTTOMLEFT", f.aCard, "BOTTOMLEFT", 8, 5)
 	f.name = f:CreateFontString(nil, "OVERLAY")
-	f.name:SetPoint("TOPLEFT", f.icon, "TOPRIGHT", 8, 2)
-	f.name:SetPoint("RIGHT", f, "RIGHT", -34, 0)
+	f.name:SetPoint("TOPLEFT", f.icon, "TOPRIGHT", 6, 4)
+	f.name:SetPoint("RIGHT", f.aCard, "RIGHT", -26, 0)
 	f.name:SetJustifyH("LEFT")
 	f.sub = f:CreateFontString(nil, "OVERLAY")
-	f.sub:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -4)
-	f.sub:SetPoint("RIGHT", f, "RIGHT", -34, 0)
+	f.sub:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -1)
+	f.sub:SetPoint("RIGHT", f.aCard, "RIGHT", -26, 0)
 	f.sub:SetJustifyH("LEFT")
+	f.aClear = CreateFrame("Button", nil, f.aCard)
+	f.aClear:SetSize(18, 18)
+	f.aClear:SetPoint("TOPRIGHT", f.aCard, "TOPRIGHT", -2, -2)
+	f.aClear.text = f.aClear:CreateFontString(nil, "OVERLAY")
+	f.aClear.text:SetPoint("CENTER")
+	f.aClear.text:SetText("×")
+	f.aClear:SetScript("OnClick", function()
+		local win = f.win
+		if win then
+			win._inspector = win._inspectorB
+			win._inspectorB = nil
+			refreshInspector(win)
+		end
+	end)
 	f.close = CreateFrame("Button", nil, f)
 	f.close:SetSize(18, 18)
-	f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -6)
+	f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -2)
 	f.close.text = f.close:CreateFontString(nil, "OVERLAY")
 	f.close.text:SetFont(fontPath(frame.win and frame.win.db.barfont, "ABF"), 16, "")
 	f.close.text:SetPoint("CENTER", f.close, "CENTER", 0, 0)
@@ -1274,50 +1270,33 @@ local function ensureInspector(frame)
 			win._inspector = nil
 			win._inspectorB = nil
 			win._inspectorTab = nil
-			if win.bargroup then
-				for _, r in ipairs(win.bargroup.rows or {}) do
-					if r.pinMark then r.pinMark:Hide() end
-				end
-			end
+			if win.bargroup then updateInspectorMarks(win) end
 		end
 		f:Hide()
 	end)
-	f.aButton = CreateFrame("Button", nil, f)
-	f.aButton:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-	f.aButton:SetPoint("TOPRIGHT", f, "TOPRIGHT", -30, 0)
-	f.aButton:SetHeight(58)
-	f.aActive = f:CreateTexture(nil, "ARTWORK")
-	f.aActive:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-	f.aActive:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, -58)
-	f.aActive:SetWidth(2)
-	f.aActive:SetColorTexture(0.55, 0.92, 1.00, 0.85)
-	f.aActive:Hide()
-	f.bStrip = CreateFrame("Button", nil, f, "BackdropTemplate")
-	f.bStrip:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -60)
-	f.bStrip:SetPoint("TOPRIGHT", f, "TOPRIGHT", -28, -60)
-	f.bStrip:SetHeight(28)
+	f.bStrip = CreateFrame("Frame", nil, f, "BackdropTemplate")
+	f.bStrip:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -70)
+	f.bStrip:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -70)
+	f.bStrip:SetHeight(46)
 	f.bStrip:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-	f.bStrip.bg = f.bStrip:CreateTexture(nil, "BACKGROUND")
-	f.bStrip.bg:SetAllPoints()
-	f.bStrip.bg:SetColorTexture(0.35, 0.78, 0.90, 0.07)
+	f.bStrip.tag = f.bStrip:CreateFontString(nil, "OVERLAY")
+	f.bStrip.tag:SetPoint("TOPLEFT", f.bStrip, "TOPLEFT", 8, -3)
+	f.bStrip.tag:SetText("B")
 	f.bStrip.icon = f.bStrip:CreateTexture(nil, "ARTWORK")
-	f.bStrip.icon:SetSize(20, 20)
-	f.bStrip.icon:SetPoint("LEFT", f.bStrip, "LEFT", 4, 0)
+	f.bStrip.icon:SetSize(24, 24)
+	f.bStrip.icon:SetPoint("BOTTOMLEFT", f.bStrip, "BOTTOMLEFT", 8, 5)
 	f.bStrip.name = f.bStrip:CreateFontString(nil, "OVERLAY")
-	f.bStrip.name:SetFont(fontPath(frame.win and frame.win.db.barfont, "ABF"), 11, "")
-	f.bStrip.name:SetPoint("LEFT", f.bStrip.icon, "RIGHT", 6, 0)
-	f.bStrip.name:SetPoint("RIGHT", f.bStrip, "RIGHT", -48, 0)
+	f.bStrip.name:SetPoint("TOPLEFT", f.bStrip.icon, "TOPRIGHT", 6, 4)
+	f.bStrip.name:SetPoint("RIGHT", f.bStrip, "RIGHT", -26, 0)
 	f.bStrip.name:SetJustifyH("LEFT")
-	f.bStrip.value = f.bStrip:CreateFontString(nil, "OVERLAY")
-	f.bStrip.value:SetFont(fontPath(frame.win and frame.win.db.barfont, "ABF"), 10, "")
-	f.bStrip.value:SetPoint("RIGHT", f.bStrip, "RIGHT", -22, 0)
-	f.bStrip.value:SetWidth(48)
-	f.bStrip.value:SetJustifyH("RIGHT")
+	f.bStrip.sub = f.bStrip:CreateFontString(nil, "OVERLAY")
+	f.bStrip.sub:SetPoint("TOPLEFT", f.bStrip.name, "BOTTOMLEFT", 0, -1)
+	f.bStrip.sub:SetPoint("RIGHT", f.bStrip, "RIGHT", -26, 0)
+	f.bStrip.sub:SetJustifyH("LEFT")
 	f.bStrip.clear = CreateFrame("Button", nil, f.bStrip)
 	f.bStrip.clear:SetSize(18, 18)
-	f.bStrip.clear:SetPoint("RIGHT", f.bStrip, "RIGHT", -2, 0)
+	f.bStrip.clear:SetPoint("TOPRIGHT", f.bStrip, "TOPRIGHT", -2, -2)
 	f.bStrip.clear.text = f.bStrip.clear:CreateFontString(nil, "OVERLAY")
-	f.bStrip.clear.text:SetFont(fontPath(frame.win and frame.win.db.barfont, "ABF"), 13, "")
 	f.bStrip.clear.text:SetPoint("CENTER")
 	f.bStrip.clear.text:SetText("×")
 	f.bStrip.clear:SetScript("OnClick", function()
@@ -1328,8 +1307,8 @@ local function ensureInspector(frame)
 		end
 	end)
 	f.tabs = CreateFrame("Frame", nil, f)
-	f.tabs:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -92)
-	f.tabs:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -92)
+	f.tabs:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -120)
+	f.tabs:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -120)
 	f.tabs:SetHeight(28)
 	f.tabButtons = {}
 	for _, key in ipairs({ "spells", "targets" }) do
@@ -1366,8 +1345,8 @@ local function ensureInspector(frame)
 		f.tabButtons[key] = b
 	end
 	f.colHead = CreateFrame("Frame", nil, f)
-	f.colHead:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -122)
-	f.colHead:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -122)
+	f.colHead:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -150)
+	f.colHead:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -150)
 	f.colHead:SetHeight(16)
 	f.colName = f.colHead:CreateFontString(nil, "OVERLAY")
 	f.colName:SetPoint("LEFT", f.colHead, "LEFT", 38, 0)
@@ -1379,7 +1358,7 @@ local function ensureInspector(frame)
 	f.colD:SetPoint("RIGHT", f.colHead, "RIGHT", 0, 0); f.colD:SetWidth(50); f.colD:SetJustifyH("RIGHT")
 	f.colHead:Hide()
 	f.body = CreateFrame("Frame", nil, f)
-	f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -122)
+	f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -150)
 	f.body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	f.rows = {}
 	for i = 1, 12 do
@@ -1445,7 +1424,7 @@ local function ensureInspector(frame)
 	f.dragArea = CreateFrame("Frame", nil, f)
 	f.dragArea:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 	f.dragArea:SetPoint("TOPRIGHT", f, "TOPRIGHT", -30, 0)
-	f.dragArea:SetHeight(58)
+	f.dragArea:SetHeight(18)
 	f.dragArea:EnableMouse(true)
 	f.dragArea:SetScript("OnEnter", function()
 		GameTooltip:SetOwner(f.dragArea, "ANCHOR_TOP")
@@ -1503,15 +1482,26 @@ styleInspector = function(win, frame, p)
 	f.sub:SetTextColor((p.valuetextcolor or p.labelcolor).r, (p.valuetextcolor or p.labelcolor).g, (p.valuetextcolor or p.labelcolor).b, 0.9)
 	f.close.text:SetFont(fontPath(p.barfont, "ABF"), 16, "")
 	f.close.text:SetTextColor((p.title.textcolor or p.labelcolor).r, (p.title.textcolor or p.labelcolor).g, (p.title.textcolor or p.labelcolor).b, 0.8)
-	f.aActive:SetColorTexture(accent.r, accent.g, accent.b, 0.85)
-	local stripIcon = min(24, (p.barheight or 22) + 2)
-	f.bStrip.icon:SetSize(stripIcon, stripIcon)
+	for _, card in ipairs({ f.aCard, f.bStrip }) do
+		card:SetBackdropColor(accent.r, accent.g, accent.b, 0.03)
+		card:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.14)
+		card.tag:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), 9, "")
+		card.tag:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.75)
+	end
+	f.icon:SetSize(24, 24)
+	f.bStrip.icon:SetSize(24, 24)
+	f.aClear.text:SetFont(fontPath(p.barfont, "ABF"), 13, "")
+	f.bStrip.clear.text:SetFont(fontPath(p.barfont, "ABF"), 13, "")
+	f.aClear.text:SetTextColor((p.title.textcolor or p.labelcolor).r, (p.title.textcolor or p.labelcolor).g, (p.title.textcolor or p.labelcolor).b, 0.7)
+	f.bStrip.clear.text:SetTextColor((p.title.textcolor or p.labelcolor).r, (p.title.textcolor or p.labelcolor).g, (p.title.textcolor or p.labelcolor).b, 0.7)
+	f.name:SetFont(fontPath(p.barfont, "ABF"), 11, "")
+	f.name:SetTextColor((p.labelcolor or p.title.textcolor).r, (p.labelcolor or p.title.textcolor).g, (p.labelcolor or p.title.textcolor).b, 1)
+	f.sub:SetFont(fontPath(p.barfont, "ABF"), 9, "")
+	f.sub:SetTextColor((p.valuetextcolor or p.labelcolor).r, (p.valuetextcolor or p.labelcolor).g, (p.valuetextcolor or p.labelcolor).b, 0.85)
 	f.bStrip.name:SetFont(fontPath(p.barfont, "ABF"), 11, "")
 	f.bStrip.name:SetTextColor((p.labelcolor or p.title.textcolor).r, (p.labelcolor or p.title.textcolor).g, (p.labelcolor or p.title.textcolor).b, 1)
-	f.bStrip.value:SetFont(fontPath(p.barfont, "ABF"), 10, "")
-	f.bStrip.value:SetTextColor((p.valuetextcolor or p.labelcolor).r, (p.valuetextcolor or p.labelcolor).g, (p.valuetextcolor or p.labelcolor).b, 0.9)
-	f.bStrip.clear.text:SetFont(fontPath(p.barfont, "ABF"), 13, "")
-	f.bStrip.clear.text:SetTextColor((p.title.textcolor or p.labelcolor).r, (p.title.textcolor or p.labelcolor).g, (p.title.textcolor or p.labelcolor).b, 0.7)
+	f.bStrip.sub:SetFont(fontPath(p.barfont, "ABF"), 9, "")
+	f.bStrip.sub:SetTextColor((p.valuetextcolor or p.labelcolor).r, (p.valuetextcolor or p.labelcolor).g, (p.valuetextcolor or p.labelcolor).b, 0.85)
 	for _, key in ipairs({ "spells", "targets" }) do
 		local b = f.tabButtons[key]
 		b.text:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), max(9, min(12, (p.columnheaderfontsize or 8) + 1)), "")
@@ -1723,7 +1713,7 @@ local function refreshInspectorState(win, state)
 	end
 end
 
-local function updateInspectorMarks(win)
+updateInspectorMarks = function(win)
 	local a, b = win._inspector, win._inspectorB
 	for _, row in ipairs(win.bargroup and win.bargroup.rows or {}) do
 		if row.pinMark then
@@ -1745,15 +1735,16 @@ refreshInspector = function(win)
 	local b = win and win._inspectorB
 	if not frame or not a then
 		if frame and frame.inspector then frame.inspector:Hide() end
+		if win then updateInspectorMarks(win) end
 		return
 	end
 	if not frame:IsShown() or not (win.metadata and (win.metadata.click1 or win.metadata.click2)) then
 		if frame.inspector then frame.inspector:Hide() end
+		updateInspectorMarks(win)
 		return
 	end
 	local f = ensureInspector(frame)
 	f.win = win
-	local active = b and "b" or "a"
 	local tab = win._inspectorTab or a.tab
 	if tab == "targets" and not win.metadata.click2 then tab = "spells" end
 	if tab == "spells" and not win.metadata.click1 then tab = "targets" end
@@ -1766,38 +1757,31 @@ refreshInspector = function(win)
 	f:SetWidth(compare and (baseWidth + 74) or baseWidth)
 	styleInspector(win, frame, win.db)
 	local accent = f._accent or win.db.valuetextcolor or win.db.title.textcolor or { r = 0.55, g = 0.92, b = 1.00 }
-	f.aBg:SetColorTexture(accent.r, accent.g, accent.b, 0.03)
-	-- Primary player header
+	-- Equal A/B cards
+	f.aCard:SetBackdropColor(accent.r, accent.g, accent.b, 0.03)
+	f.aCard:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.14)
 	inspectorIcon(f.icon, a)
-	local aName = a.label or ""
-	if compare and type(aName) == "string" and not issecretvalue(aName) then
-		local ok, text = pcall(string.format, "A · %s", aName)
-		if ok then aName = text end
-	end
-	f.name:SetText(aName)
+	f.name:SetText(a.label or "")
 	f.sub:SetText(inspectorSub(a))
-	f.aActive:Hide()
+	f.aClear:Show()
 	f.kicker:SetText(compare and L["PINNED PLAYERS"] or L["PINNED PLAYER"])
-	-- Second slot
 	local strip = f.bStrip
 	strip:Show()
 	if b then
 		inspectorIcon(strip.icon, b)
-		local ok, text = pcall(string.format, "B · %s", b.label or "")
-		strip.name:SetText(ok and text or "B")
-		strip.value:SetText(b.valueText1 or "")
+		strip.icon:Show()
+		strip.name:SetText(b.label or "")
+		strip.sub:SetText(inspectorSub(b))
 		strip.clear:Show()
-		strip.bg:SetColorTexture(accent.r, accent.g, accent.b, 0.04)
-		strip:SetBackdropColor(accent.r, accent.g, accent.b, 0.02)
-		strip:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.14)
-	else
-		inspectorIcon(strip.icon, {})
-		strip.name:SetText(L["+ Compare"])
-		strip.value:SetText("")
-		strip.clear:Hide()
-		strip.bg:SetColorTexture(accent.r, accent.g, accent.b, 0.04)
 		strip:SetBackdropColor(accent.r, accent.g, accent.b, 0.03)
 		strip:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.14)
+	else
+		strip.icon:Hide()
+		strip.name:SetText(L["+ Compare"])
+		strip.sub:SetText(L["Click another player's icon"])
+		strip.clear:Hide()
+		strip:SetBackdropColor(accent.r, accent.g, accent.b, 0.02)
+		strip:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.10)
 	end
 	for _, key in ipairs({ "spells", "targets" }) do
 		local tabButton = f.tabButtons[key]
@@ -1830,12 +1814,12 @@ refreshInspector = function(win)
 	local p = win.db
 	local rowTop = compare and 16 or 0
 	local step = f.rowStep or 44
-	local desired = 122 + rowTop + #entries * step + 14
+	local desired = 150 + rowTop + #entries * step + 14
 	local uiBottom = UIParent and UIParent:GetBottom() or 0
 	local top = f:GetTop() or frame:GetTop()
 	local available = top and (top - uiBottom - 8) or 600
 	f:SetHeight(max(180, min(desired, max(180, available))))
-	local maxRows = max(1, floor((f:GetHeight() - 122 - rowTop - 14) / step))
+	local maxRows = max(1, floor((f:GetHeight() - 150 - rowTop - 14) / step))
 	for i, row in ipairs(f.rows) do
 		local entry = entries[i]
 		local data = entry and (entry.a or entry.b)
@@ -1988,7 +1972,6 @@ local function resetRowForUse(row)
 	row.iconSize = 0
 	row._iconOffset = 2
 	row._barTexture = nil
-	if row.pinBadge then row.pinBadge:Hide() end
 	row._anim = nil
 	row._targetWidth = nil
 	row._currentWidth = nil
@@ -1997,7 +1980,6 @@ local function resetRowForUse(row)
 	if row.overfill then row.overfill:Hide() end
 	if row.hover then row.hover:Hide() end
 	if row.pinMark then row.pinMark:Hide() end
-	if row.pinBadge then row.pinBadge:Hide() end
 end
 
 local function acquireRow(frame)
