@@ -1190,9 +1190,16 @@ local refreshInspector
 local updateInspectorMarks
 
 local function inspectorIcon(texture, data)
-	if texture.SetBlendMode then texture:SetBlendMode("ADD") end
+	if texture.SetBlendMode then texture:SetBlendMode("BLEND") end
 	if texture.SetAlpha then texture:SetAlpha(1) end
-	if texture.SetVertexColor then texture:SetVertexColor(0.55, 0.55, 0.55, 1) end
+	if texture.SetVertexColor then texture:SetVertexColor(1, 1, 1, 1) end
+	if texture.AddMaskTexture and not texture._skadaMask then
+		local mask = texture:CreateMaskTexture()
+		mask:SetTexture("Interface\\AddOns\\Skada\\media\\mask\\circle.tga")
+		mask:SetAllPoints(texture)
+		texture:AddMaskTexture(mask)
+		texture._skadaMask = mask
+	end
 	if data and not issecretvalue(data.icon) and data.icon and data.icon ~= 0 then
 		if pcall(texture.SetTexture, texture, data.icon) then
 			texture:SetTexCoord(0.1, 0.9, 0.1, 0.9)
@@ -1204,7 +1211,6 @@ local function inspectorIcon(texture, data)
 	if coord then
 		texture:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes")
 		texture:SetTexCoord(coord[1], coord[2], coord[3], coord[4])
-		if texture.SetVertexColor then texture:SetVertexColor(0.9, 0.9, 0.9, 1) end
 		return true
 	end
 	texture:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
