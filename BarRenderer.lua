@@ -1192,7 +1192,7 @@ local updateInspectorMarks
 local function inspectorIcon(texture, data)
 	if texture.SetBlendMode then texture:SetBlendMode("ADD") end
 	if texture.SetAlpha then texture:SetAlpha(1) end
-	if texture.SetVertexColor then texture:SetVertexColor(0.7, 0.7, 0.7, 1) end
+	if texture.SetVertexColor then texture:SetVertexColor(0.55, 0.55, 0.55, 1) end
 	if data and not issecretvalue(data.icon) and data.icon and data.icon ~= 0 then
 		if pcall(texture.SetTexture, texture, data.icon) then
 			texture:SetTexCoord(0.1, 0.9, 0.1, 0.9)
@@ -1204,6 +1204,7 @@ local function inspectorIcon(texture, data)
 	if coord then
 		texture:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes")
 		texture:SetTexCoord(coord[1], coord[2], coord[3], coord[4])
+		if texture.SetVertexColor then texture:SetVertexColor(0.9, 0.9, 0.9, 1) end
 		return true
 	end
 	texture:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
@@ -1877,16 +1878,28 @@ refreshInspector = function(win)
 	local accent = f._accent or win.db.valuetextcolor or win.db.title.textcolor or { r = 0.55, g = 0.92, b = 1.00 }
 	local function tintCard(card, state)
 		local class = state and state.class
+		local base = (p.background and p.background.color) or { r = 0.015, g = 0.03, b = 0.04 }
+		local color
 		if p.classcolorbars and class and not issecretvalue(class) then
-			local color = Skada.classcolors[class]
-			if color then
-				card:SetBackdropColor(color.r, color.g, color.b, 0.60)
-				card:SetBackdropBorderColor(color.r, color.g, color.b, 0.80)
-				return
-			end
+			color = Skada.classcolors[class]
 		end
-		card:SetBackdropColor(accent.r, accent.g, accent.b, 0.03)
-		card:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.14)
+		if color then
+			local a = 0.60
+			card:SetBackdropColor(
+				color.r * a + base.r * (1 - a),
+				color.g * a + base.g * (1 - a),
+				color.b * a + base.b * (1 - a),
+				1)
+			card:SetBackdropBorderColor(color.r, color.g, color.b, 0.9)
+		else
+			local a = 0.06
+			card:SetBackdropColor(
+				accent.r * a + base.r * (1 - a),
+				accent.g * a + base.g * (1 - a),
+				accent.b * a + base.b * (1 - a),
+				1)
+			card:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.35)
+		end
 	end
 	-- Equal A/B cards
 	tintCard(f.aCard, a)
