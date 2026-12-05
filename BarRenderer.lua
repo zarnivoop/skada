@@ -1191,7 +1191,8 @@ local updateInspectorMarks
 
 local function inspectorIcon(texture, data)
 	if texture.SetBlendMode then texture:SetBlendMode("ADD") end
-	if texture.SetAlpha then texture:SetAlpha(0.8) end
+	if texture.SetAlpha then texture:SetAlpha(1) end
+	if texture.SetVertexColor then texture:SetVertexColor(0.7, 0.7, 0.7, 1) end
 	if data and not issecretvalue(data.icon) and data.icon and data.icon ~= 0 then
 		if pcall(texture.SetTexture, texture, data.icon) then
 			texture:SetTexCoord(0.1, 0.9, 0.1, 0.9)
