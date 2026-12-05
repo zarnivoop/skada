@@ -1021,7 +1021,7 @@ end
 
 local function comparisonEnabled()
 	local profile = Skada.db and Skada.db.profile
-	return not (profile and profile.modulesBlocked and profile.modulesBlocked["Player comparison"])
+	return not (profile and profile.modulesBlocked and profile.modulesBlocked.Compare)
 end
 
 local function canPinRow(win, row)
