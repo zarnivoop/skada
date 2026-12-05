@@ -133,7 +133,6 @@ local function mediaBackground(key)
 end
 
 local function fontPath(key, fallback)
-	if type(key) == "string" and key:find("\\", 1, true) then return key end
 	return media:Fetch("font", key) or media:Fetch("font", fallback) or "Fonts\\FRIZQT__.TTF"
 end
 
@@ -1068,32 +1067,6 @@ local function applyIconMask(texture, maskPath)
 	end
 end
 
-local function iconMaskPath(db, isClassIcon, defaultSpellMask)
-	local shape = db and db.iconshape
-	if shape == "circle" then return CIRCLE_ICON_MASK end
-	if shape == "rounded" then return SPELL_ICON_MASK end
-	if shape == "none" then return nil end
-	if isClassIcon then return CIRCLE_ICON_MASK end
-	if defaultSpellMask then return SPELL_ICON_MASK end
-	return nil
-end
-
-local function iconCrop(db, default)
-	local crop = tonumber(db and db.iconcrop) or default or 0.1
-	if crop < 0 then crop = 0 elseif crop > 0.25 then crop = 0.25 end
-	return crop
-end
-
-local function setIconCoords(texture, coord, crop)
-	if coord then
-		local w = coord[2] - coord[1]
-		local h = coord[4] - coord[3]
-		texture:SetTexCoord(coord[1] + w * crop, coord[2] - w * crop, coord[3] + h * crop, coord[4] - h * crop)
-	else
-		texture:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
-	end
-end
-
 local function setIcon(row, data, win, p)
 	if p.compact or p.showicons == false then
 		if row.icon:IsShown() then row.icon:Hide() end
@@ -1142,8 +1115,12 @@ local function setIcon(row, data, win, p)
 		row.iconFrame:EnableMouse(false)
 		return false
 	end
-	setIconCoords(row.icon, coord, iconCrop(win.db, isClassIcon and 0 or 0.1))
-	applyIconMask(row.icon, iconMaskPath(win.db, isClassIcon, false))
+	if coord then
+		row.icon:SetTexCoord(coord[1], coord[2], coord[3], coord[4])
+	else
+		row.icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
+	end
+	applyIconMask(row.icon, isClassIcon and CIRCLE_ICON_MASK or nil)
 	row.icon:Show()
 	layoutRowIcon(row, p)
 	row.iconFrame:EnableMouse(not p.clickthrough)
@@ -1246,15 +1223,15 @@ end
 local refreshInspector
 local updateInspectorMarks
 
-local function inspectorIcon(texture, data, db)
+local function inspectorIcon(texture, data)
 	if texture.SetBlendMode then texture:SetBlendMode("BLEND") end
 	if texture.SetAlpha then texture:SetAlpha(1) end
 	if texture.SetVertexColor then texture:SetVertexColor(1, 1, 1, 1) end
 	local isSpell = data and not issecretvalue(data.icon) and data.icon and data.icon ~= 0
-	applyIconMask(texture, iconMaskPath(db, not isSpell, true))
+	applyIconMask(texture, isSpell and SPELL_ICON_MASK or CIRCLE_ICON_MASK)
 	if data and not issecretvalue(data.icon) and data.icon and data.icon ~= 0 then
 		if pcall(texture.SetTexture, texture, data.icon) then
-			setIconCoords(texture, nil, iconCrop(db, 0.1))
+			texture:SetTexCoord(0.1, 0.9, 0.1, 0.9)
 			return true
 		end
 	end
@@ -1262,11 +1239,11 @@ local function inspectorIcon(texture, data, db)
 	local coord = type(class) == "string" and not issecretvalue(class) and classIconCoords[class]
 	if coord then
 		texture:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes")
-		setIconCoords(texture, coord, iconCrop(db, 0))
+		texture:SetTexCoord(coord[1], coord[2], coord[3], coord[4])
 		return true
 	end
 	texture:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
-	setIconCoords(texture, nil, iconCrop(db, 0.1))
+	texture:SetTexCoord(0.1, 0.9, 0.1, 0.9)
 	return false
 end
 
@@ -1961,7 +1938,7 @@ refreshInspector = function(win)
 	end
 	-- Equal A/B cards
 	tintCard(f.aCard, a)
-	inspectorIcon(f.icon, a, p)
+	inspectorIcon(f.icon, a)
 	f.name:SetText(a.label or "")
 	f.sub:SetText(inspectorSub(a))
 	f.aClear:Show()
@@ -1979,7 +1956,7 @@ refreshInspector = function(win)
 	local strip = f.bStrip
 	strip:Show()
 	if b then
-		inspectorIcon(strip.icon, b, p)
+		inspectorIcon(strip.icon, b)
 		strip.icon:Show()
 		strip.name:SetText(b.label or "")
 		strip.sub:SetText(inspectorSub(b))
@@ -2044,7 +2021,7 @@ refreshInspector = function(win)
 			else
 				row.bg:SetColorTexture(rowBG.r, rowBG.g, rowBG.b, bgAlpha)
 			end
-			inspectorIcon(row.icon, data, p)
+			inspectorIcon(row.icon, data)
 			row.name:SetText(entry.label or data.label or "")
 			if compare then
 				row.value:SetText(entry.a and (entry.a.valueText1 or entry.a.valuetext) or "—")

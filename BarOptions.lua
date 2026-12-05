@@ -896,32 +896,6 @@ local function AddDisplayOptions(win, options)
 		order = 5,
 		args = {
 
-			ellesmereheader = {
-				type = "header",
-				name = L["Ellesmere UI"],
-				order = 0.5,
-			},
-
-			followellesmere = {
-				type = "toggle",
-				name = L["Follow Ellesmere theme"],
-				desc = L["Copy Ellesmere UI's current bar, border and icon styling to this window. While enabled, changes in Ellesmere are applied automatically."],
-				order = 0.6,
-				get = function() return db.followellesmere == true end,
-				set = function(_, value)
-					db.followellesmere = value and true or nil
-					if value then
-						-- The watcher retries when EllesmereUIOptions finishes loading.
-						if Skada:ApplyEllesmereToWindow(win, true) then
-							Skada:Print(L["Ellesmere look applied."])
-						end
-					else
-						db._ellesmereSig = nil
-					end
-				end,
-				disabled = function() return not (Skada.EllesmereDetected and Skada:EllesmereDetected()) end,
-			},
-
 			header1 = {
 				type = "header",
 				name = L["Apply theme"],
