@@ -958,9 +958,7 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 	-- own error handler report one error per adapter read.
 	function Skada:EllesmereReady()
 		local e = ellesmere()
-		return self:EllesmereAvailable()
-			and type(e.BorderPxSliderCfg) == "function"
-			and e._Themes and type(e._Themes.State) == "function"
+		return self:EllesmereAvailable() and e._Themes and type(e._Themes.State) == "function"
 	end
 
 	function Skada:EnsureEllesmereAppearance()
@@ -972,6 +970,7 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 	end
 
 	local ellesmereTexturesRegistered = false
+	local ellesmereTexturePaths = {}
 	local function registerEllesmereTextures()
 		if ellesmereTexturesRegistered then return end
 		local e = ellesmere()
@@ -981,10 +980,13 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 		local ok, list = pcall(e._Looks.TextureList)
 		if not ok or type(list) ~= "table" or type(list.lookup) ~= "table" then return end
 		for key, path in pairs(list.lookup) do
-			if type(key) == "string" and type(path) == "string" and not key:match("^sm:") then
-				local name = "Ellesmere: " .. key
-				if not LSM:Fetch("statusbar", name) then
-					pcall(LSM.Register, LSM, "statusbar", name, path)
+			if type(key) == "string" and type(path) == "string" then
+				ellesmereTexturePaths[key] = path
+				if not key:match("^sm:") then
+					local name = "Ellesmere: " .. key
+					if not LSM:Fetch("statusbar", name) then
+						pcall(LSM.Register, LSM, "statusbar", name, path)
+					end
 				end
 			end
 		end
@@ -1019,6 +1021,7 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 	local function mappedEllesmereValues()
 		registerEllesmereTextures()
 		local values = {}
+		local e = ellesmere()
 
 		local textureKey = shown("bars", "texture")
 		if type(textureKey) == "string" and textureKey ~= "none" then
@@ -1027,10 +1030,17 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 			else
 				values.bartexture = "Ellesmere: " .. textureKey
 			end
+			values.bartexturepath = ellesmereTexturePaths[textureKey]
 		end
 
 		local borderStyle = shown("windows", "borderStyle")
-		local borderSize = tonumber(shown("windows", "borderSize")) or 1
+		local borderSize = 1
+		-- Border Size lives on a widget helper that some Ellesmere builds do
+		-- not expose until their options page has been built. A missing helper
+		-- must not block the rest of the look (and its adapter logs an error).
+		if type(e.BorderPxSliderCfg) == "function" then
+			borderSize = tonumber(shown("windows", "borderSize")) or 1
+		end
 		borderSize = min(2, max(0, borderSize))
 		local borderColor = resolveColor(shown("windows", "borderColor"), nil)
 		local borderTexture = borderStyle == "shadow" and "Glow" or "Forever Line"
@@ -1058,7 +1068,6 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 		end
 		values.iconcrop = max(0, min(0.25, crop / 100))
 
-		local e = ellesmere()
 		if e and type(e.ResolveActiveAccent) == "function" then
 			local ok, r, g, b = pcall(e.ResolveActiveAccent)
 			if ok and type(r) == "number" then
@@ -1102,7 +1111,7 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 
 		local accent = values.columnheadertextcolor
 		local sig = table.concat({
-			tostring(values.bartexture), tostring(borderStyle), tostring(borderSize),
+			tostring(values.bartexture), tostring(values.bartexturepath), tostring(borderStyle), tostring(borderSize),
 			tostring(borderColor and borderColor.r), tostring(borderColor and borderColor.g), tostring(borderColor and borderColor.b),
 			tostring(values.iconshape), tostring(values.iconcrop), tostring(accent and accent.r),
 			tostring(accent and accent.g), tostring(accent and accent.b), tostring(dark),
@@ -1115,9 +1124,13 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 		if not self:EllesmereReady() then return false end
 		if win.db._ellesmereBaseTexture == nil then
 			win.db._ellesmereBaseTexture = win.db.bartexture
+			win.db._ellesmereBaseTexturePath = win.db.bartexturepath
 		end
 		local values, sig = mappedEllesmereValues()
-		if not values.bartexture then values.bartexture = win.db._ellesmereBaseTexture end
+		if not values.bartexture then
+			values.bartexture = win.db._ellesmereBaseTexture
+			values.bartexturepath = win.db._ellesmereBaseTexturePath
+		end
 		if not force and win.db._ellesmereSig == sig then return false end
 		win.db.followellesmere = true
 		win.db._ellesmereSig = sig
@@ -1137,7 +1150,14 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 	end
 
 	function Skada:RefreshEllesmereWindows()
-		if not self:EllesmereReady() then return end
+		local following = false
+		for _, win in ipairs(self:GetWindows()) do
+			if win.db and win.db.followellesmere then following = true break end
+		end
+		if not following then return end
+		-- The Appearance addon is load-on-demand. A window that follows across
+		-- a reload has to bring it in once, even if the options were never opened.
+		if not self:EnsureEllesmereAppearance() then return end
 		for _, win in ipairs(self:GetWindows()) do
 			if win.db and win.db.followellesmere then
 				self:ApplyEllesmereToWindow(win)
@@ -1158,6 +1178,8 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 		win.db.followellesmere = nil
 		win.db._ellesmereSig = nil
 		win.db._ellesmereBaseTexture = nil
+		win.db._ellesmereBaseTexturePath = nil
+		win.db.bartexturepath = nil
 		-- Themes are complete style presets, not patches over whatever the
 		-- previous theme left behind. Resolve them over the canonical style
 		-- defaults, then preserve identity, position and behavior choices.
