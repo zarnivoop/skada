@@ -1194,11 +1194,22 @@ local function inspectorIcon(texture, data)
 	if texture.SetAlpha then texture:SetAlpha(1) end
 	if texture.SetVertexColor then texture:SetVertexColor(1, 1, 1, 1) end
 	if texture.AddMaskTexture and not texture._skadaMask then
-		local mask = texture:CreateMaskTexture()
-		mask:SetTexture("Interface\\AddOns\\Skada\\media\\mask\\circle.tga")
-		mask:SetAllPoints(texture)
-		texture:AddMaskTexture(mask)
-		texture._skadaMask = mask
+		local parent = texture.GetParent and texture:GetParent()
+		local mask
+		if parent and parent.CreateMaskTexture then
+			local ok, created = pcall(parent.CreateMaskTexture, parent)
+			if ok then mask = created end
+		end
+		if not mask and UIParent and UIParent.CreateMaskTexture then
+			local ok, created = pcall(UIParent.CreateMaskTexture, UIParent)
+			if ok then mask = created end
+		end
+		if mask then
+			mask:SetTexture("Interface\\AddOns\\Skada\\media\\mask\\circle.tga")
+			mask:SetAllPoints(texture)
+			texture:AddMaskTexture(mask)
+			texture._skadaMask = mask
+		end
 	end
 	if data and not issecretvalue(data.icon) and data.icon and data.icon ~= 0 then
 		if pcall(texture.SetTexture, texture, data.icon) then
