@@ -861,7 +861,7 @@ function UI:BuildPage()
 	else
 		local group = args[section]
 		if group and type(group.args) == "table" then
-			RenderArgs(page, group.args, { path = {} })
+			RenderArgs(page, group.args, { path = {}, get = group.get, set = group.set, disabled = group.disabled })
 		else
 			AddDescription(page, L["No settings available."])
 		end
