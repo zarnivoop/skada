@@ -1228,7 +1228,7 @@ local function ensureInspector(frame)
 	f.titleBar:SetHeight(30)
 	f.titleBar.bg = f.titleBar:CreateTexture(nil, "BACKGROUND")
 	f.titleBar.bg:SetAllPoints()
-	f.kicker = f:CreateFontString(nil, "OVERLAY")
+	f.kicker = f.titleBar:CreateFontString(nil, "OVERLAY")
 	f.kicker:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -7)
 	f.aCard = CreateFrame("Frame", nil, f, "BackdropTemplate")
 	f.aCard:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -20)
@@ -1497,8 +1497,8 @@ styleInspector = function(win, frame, p)
 	local c2 = p.title.color2 or c1
 	f.titleBar.bg:SetColorTexture(1, 1, 1, 1)
 	f.titleBar.bg:SetGradient("HORIZONTAL",
-		CreateColor(srgbToLinear(c1.r), srgbToLinear(c1.g), srgbToLinear(c1.b), c1.a or 1),
-		CreateColor(srgbToLinear(c2.r), srgbToLinear(c2.g), srgbToLinear(c2.b), c2.a or 1))
+		CreateColor(srgbToLinear(c1.r), srgbToLinear(c1.g), srgbToLinear(c1.b), 1),
+		CreateColor(srgbToLinear(c2.r), srgbToLinear(c2.g), srgbToLinear(c2.b), 1))
 	Skada:ApplyBorder(f.titleBar, p.title.bordertexture, p.title.bordercolor, p.title.borderthickness)
 	local titlePad = p.title.paddingleft or 10
 	local sourceTitle = frame.button and frame.button.GetFontString and frame.button:GetFontString()
