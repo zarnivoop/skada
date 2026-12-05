@@ -1227,7 +1227,7 @@ local function ensureInspector(frame)
 	f.aCard = CreateFrame("Frame", nil, f, "BackdropTemplate")
 	f.aCard:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -20)
 	f.aCard:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -20)
-	f.aCard:SetHeight(46)
+	f.aCard:SetHeight(40)
 	f.aCard:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
 	f.aCard.tag = f.aCard:CreateFontString(nil, "OVERLAY")
 	f.aCard.tag:SetPoint("TOPLEFT", f.aCard, "TOPLEFT", 8, -3)
@@ -1277,9 +1277,9 @@ local function ensureInspector(frame)
 		f:Hide()
 	end)
 	f.bStrip = CreateFrame("Frame", nil, f, "BackdropTemplate")
-	f.bStrip:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -70)
-	f.bStrip:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -70)
-	f.bStrip:SetHeight(46)
+	f.bStrip:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -64)
+	f.bStrip:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -64)
+	f.bStrip:SetHeight(40)
 	f.bStrip:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
 	f.bStrip.tag = f.bStrip:CreateFontString(nil, "OVERLAY")
 	f.bStrip.tag:SetPoint("TOPLEFT", f.bStrip, "TOPLEFT", 8, -3)
@@ -1311,8 +1311,8 @@ local function ensureInspector(frame)
 		end
 	end)
 	f.tabs = CreateFrame("Frame", nil, f)
-	f.tabs:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -120)
-	f.tabs:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -120)
+	f.tabs:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -108)
+	f.tabs:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -108)
 	f.tabs:SetHeight(28)
 	f.tabButtons = {}
 	for _, key in ipairs({ "spells", "targets" }) do
@@ -1349,8 +1349,8 @@ local function ensureInspector(frame)
 		f.tabButtons[key] = b
 	end
 	f.colHead = CreateFrame("Frame", nil, f)
-	f.colHead:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -150)
-	f.colHead:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -150)
+	f.colHead:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -138)
+	f.colHead:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -138)
 	f.colHead:SetHeight(16)
 	f.colName = f.colHead:CreateFontString(nil, "OVERLAY")
 	f.colName:SetPoint("LEFT", f.colHead, "LEFT", 38, 0)
@@ -1362,7 +1362,7 @@ local function ensureInspector(frame)
 	f.colD:SetPoint("RIGHT", f.colHead, "RIGHT", 0, 0); f.colD:SetWidth(50); f.colD:SetJustifyH("RIGHT")
 	f.colHead:Hide()
 	f.body = CreateFrame("Frame", nil, f)
-	f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -150)
+	f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -138)
 	f.body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	f.rows = {}
 	for i = 1, 12 do
@@ -1526,13 +1526,13 @@ styleInspector = function(win, frame, p)
 	f.colD:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), max(9, min(12, (p.columnheaderfontsize or 8) + 1)), "")
 	f.colD:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.7)
 	f.colD:SetText(L["DELTA"])
-	local rowHeight = max(34, min(48, (p.barheight or 22) + 18))
-	local rowStep = rowHeight + 4
+	local rowHeight = max(30, min(40, (p.barheight or 22) + 10))
+	local rowStep = rowHeight + 2
 	local rowTop = (win._inspectorB ~= nil) and 16 or 0
 	f.rowHeight = rowHeight
 	f.rowStep = rowStep
 	local pad = 3 + (p.iconpadding or 0)
-	local iconSize = min(rowHeight - 8, (p.barheight or 22) + 2)
+	local iconSize = min(rowHeight - 6, (p.barheight or 22) + 2)
 	for i, row in ipairs(f.rows) do
 		row:SetHeight(rowHeight)
 		row:ClearAllPoints()
@@ -1818,12 +1818,12 @@ refreshInspector = function(win)
 	local p = win.db
 	local rowTop = compare and 16 or 0
 	local step = f.rowStep or 44
-	local desired = 150 + rowTop + #entries * step + 14
+	local desired = 138 + rowTop + #entries * step + 14
 	local uiBottom = UIParent and UIParent:GetBottom() or 0
 	local top = f:GetTop() or frame:GetTop()
 	local available = top and (top - uiBottom - 8) or 600
 	f:SetHeight(max(180, min(desired, max(180, available))))
-	local maxRows = max(1, floor((f:GetHeight() - 150 - rowTop - 14) / step))
+	local maxRows = max(1, floor((f:GetHeight() - 138 - rowTop - 14) / step))
 	for i, row in ipairs(f.rows) do
 		local entry = entries[i]
 		local data = entry and (entry.a or entry.b)
