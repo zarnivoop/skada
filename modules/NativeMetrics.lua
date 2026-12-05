@@ -8,7 +8,7 @@ local function RegisterMetric(spec)
 	local damageType = spec.damageType
 	local style = spec.style or "players"
 
-	Skada:AddLoadableModule(key, nil, function(Skada, L)
+	Skada:AddLoadableModule(key, spec.description, function(Skada, L)
 		if Skada.db.profile.modulesBlocked[key] then return end
 
 		local displayLabel = L[spec.label] or spec.label
@@ -149,6 +149,7 @@ end
 RegisterMetric({
 	key = "Absorbs",
 	label = "Absorbs",
+	description = "Tracks damage absorbed by group members.",
 	damageType = 4,
 	category = "Healing",
 	style = "players",
@@ -161,6 +162,7 @@ RegisterMetric({
 RegisterMetric({
 	key = "AvoidableDamageTaken",
 	label = "Avoidable damage",
+	description = "Tracks avoidable damage taken by group members.",
 	damageType = 8,
 	category = "Damage taken",
 	style = "players",
@@ -173,6 +175,7 @@ RegisterMetric({
 RegisterMetric({
 	key = "EnemyDamageTaken",
 	label = "Enemy damage taken",
+	description = "Tracks damage taken by enemies from your group.",
 	damageType = 10,
 	category = "Other",
 	style = "players",
@@ -185,6 +188,7 @@ RegisterMetric({
 RegisterMetric({
 	key = "DamageTaken",
 	label = "Damage taken",
+	description = "Tracks damage taken by group members.",
 	damageType = 7,
 	category = "Other",
 	style = "players",
@@ -198,6 +202,7 @@ RegisterMetric({
 RegisterMetric({
 	key = "Interrupts",
 	label = "Interrupts",
+	description = "Tracks interrupted casts and who interrupted them.",
 	damageType = 5,
 	category = "Other",
 	style = "simple",
@@ -207,6 +212,7 @@ RegisterMetric({
 RegisterMetric({
 	key = "Dispels",
 	label = "Dispels",
+	description = "Tracks dispels performed by group members.",
 	damageType = 6,
 	category = "Other",
 	style = "simple",

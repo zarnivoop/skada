@@ -2,7 +2,7 @@ local _, Skada = ...
 local ModuleBase = Skada.ModuleBase
 local SecretHelper = Skada.SecretHelper
 
-Skada:AddLoadableModule("HPS", nil, function(Skada, L)
+Skada:AddLoadableModule("HPS", "Shows the healing per second ranking.", function(Skada, L)
 	if Skada.db.profile.modulesBlocked.HPS then return end
 
 	local mod = Skada:NewModule(L["HPS"])

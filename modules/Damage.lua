@@ -2,7 +2,7 @@ local _, Skada = ...
 local ModuleBase = Skada.ModuleBase
 local SecretHelper = Skada.SecretHelper
 
-Skada:AddLoadableModule("Damage", nil, function(Skada, L)
+Skada:AddLoadableModule("Damage", "Tracks damage done and the per-ability breakdown.", function(Skada, L)
 	if Skada.db.profile.modulesBlocked.Damage then return end
 
 	local mod = Skada:NewModule(L["Damage"])

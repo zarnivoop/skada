@@ -1,5 +1,5 @@
 local _, Skada = ...
-Skada:AddLoadableModule("Threat", nil, function(Skada, L)
+Skada:AddLoadableModule("Threat", "Shows live threat and percentage against the current target.", function(Skada, L)
 	if Skada.db.profile.modulesBlocked.Threat then return end
 
 	local mod = Skada:NewModule(L["Threat"])

@@ -1,7 +1,7 @@
 local _, Skada = ...
 local SecretHelper = Skada.SecretHelper
 
-Skada:AddLoadableModule("Deaths", nil, function(Skada, L)
+Skada:AddLoadableModule("Deaths", "Shows deaths and opens Blizzard's death recap.", function(Skada, L)
 	if Skada.db.profile.modulesBlocked.Deaths then return end
 
 	local mod = Skada:NewModule(L["Deaths"])
