@@ -713,3 +713,4 @@ L["Click the player icon to compare or remove"] = "Click the player icon to comp
 L["Player icon: compare"] = "Player icon: compare"
 L["Drag to move"] = "Drag to move"
 L["Click another player's icon"] = "Click another player's icon"
+L["Click to add"] = "Click to add"
