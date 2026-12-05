@@ -735,3 +735,4 @@ L["Tracks interrupted casts and who interrupted them."] = "Tracks interrupted ca
 L["Tracks dispels performed by group members."] = "Tracks dispels performed by group members."
 L["AvoidableDamageTaken"] = "Avoidable damage"
 L["EnemyDamageTaken"] = "Enemy damage taken"
+L["Pin two players side by side for ability comparison."] = "Pin two players side by side for ability comparison."
