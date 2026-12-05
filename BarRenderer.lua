@@ -1370,9 +1370,15 @@ local function ensureInspector(frame)
 		row:SetHeight(42)
 		row:SetPoint("TOPLEFT", f.body, "TOPLEFT", 10, -(i - 1) * 44)
 		row:SetPoint("TOPRIGHT", f.body, "TOPRIGHT", -10, -(i - 1) * 44)
+		row.bg = row:CreateTexture(nil, "BACKGROUND")
+		row.bg:SetAllPoints()
+		row.separator = row:CreateTexture(nil, "OVERLAY")
+		row.separator:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
+		row.separator:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, 0)
+		row.separator:SetHeight(1)
 		row.fill = row:CreateTexture(nil, "ARTWORK")
-		row.fill:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -4)
-		row.fill:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 4)
+		row.fill:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -1)
+		row.fill:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 1)
 		row.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
 		row.fillB = row:CreateTexture(nil, "OVERLAY")
 		row.fillB:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 1)
@@ -1526,18 +1532,32 @@ styleInspector = function(win, frame, p)
 	f.colD:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), max(9, min(12, (p.columnheaderfontsize or 8) + 1)), "")
 	f.colD:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.7)
 	f.colD:SetText(L["DELTA"])
-	local rowHeight = max(30, min(40, (p.barheight or 22) + 10))
-	local rowStep = rowHeight + 2
+	local rowHeight = p.compact and min(p.barheight or 22, 16) or (p.barheight or 22)
+	local rowStep = rowHeight + (p.barspacing or 1)
 	local rowTop = (win._inspectorB ~= nil) and 16 or 0
 	f.rowHeight = rowHeight
 	f.rowStep = rowStep
-	local pad = 3 + (p.iconpadding or 0)
-	local iconSize = min(rowHeight - 6, (p.barheight or 22) + 2)
+	local barTexture = frame._barTexture or mediaStatusbar(p.bartexture)
+	local barInset = p.barinset or 0
+	local barBG = p.barbgcolor or { r = 0.1, g = 0.1, b = 0.1, a = 0.6 }
+	local separatorColor = p.rowseparatorcolor or { r = 0.3, g = 0.45, b = 0.6, a = 0.25 }
+	local pad = p.iconpadding or 0
+	local iconSize = min(rowHeight - 4, rowHeight * ((p.iconscale or 100) / 100))
 	for i, row in ipairs(f.rows) do
 		row:SetHeight(rowHeight)
 		row:ClearAllPoints()
-		row:SetPoint("TOPLEFT", f.body, "TOPLEFT", 10, -(rowTop + (i - 1) * rowStep))
-		row:SetPoint("TOPRIGHT", f.body, "TOPRIGHT", -10, -(rowTop + (i - 1) * rowStep))
+		row.bg:SetColorTexture(barBG.r, barBG.g, barBG.b, p.transparentbackground and 0 or (barBG.a or 0.6))
+		row.separator:SetColorTexture(separatorColor.r, separatorColor.g, separatorColor.b, separatorColor.a or 0.25)
+		row.separator:SetShown(p.rowseparators and true or false)
+		row.fill:SetTexture(barTexture)
+		row.fillB:SetTexture(barTexture)
+		row.fill:ClearAllPoints()
+		row.fill:SetPoint("TOPLEFT", row, "TOPLEFT", barInset, -barInset)
+		row.fill:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", barInset, barInset)
+		row.fillB:ClearAllPoints()
+		row.fillB:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", barInset, barInset)
+		row:SetPoint("TOPLEFT", f.body, "TOPLEFT", 2, -(rowTop + (i - 1) * rowStep))
+		row:SetPoint("TOPRIGHT", f.body, "TOPRIGHT", -2, -(rowTop + (i - 1) * rowStep))
 		row.icon:SetSize(iconSize, iconSize)
 		row.icon:ClearAllPoints()
 		row.icon:SetPoint("LEFT", row, "LEFT", pad, 0)
@@ -1816,6 +1836,7 @@ refreshInspector = function(win)
 		end
 	end
 	local p = win.db
+	local barInset = p.barinset or 0
 	local rowTop = compare and 16 or 0
 	local step = f.rowStep or 44
 	local desired = 138 + rowTop + #entries * step + 14
@@ -1830,6 +1851,14 @@ refreshInspector = function(win)
 		if entry and data and i <= maxRows then
 			layoutInspectorRow(row, compare)
 			row.data = data
+			local rowBG = p.barbgcolor or { r = 0.1, g = 0.1, b = 0.1, a = 0.6 }
+			local alternate = p.alternaterows and i % 2 == 0
+			local bgAlpha = p.transparentbackground and 0 or (rowBG.a or 0.6)
+			if alternate then
+				row.bg:SetColorTexture(min(1, rowBG.r + 0.04), min(1, rowBG.g + 0.04), min(1, rowBG.b + 0.04), min(1, bgAlpha + 0.04))
+			else
+				row.bg:SetColorTexture(rowBG.r, rowBG.g, rowBG.b, bgAlpha)
+			end
 			inspectorIcon(row.icon, data)
 			row.name:SetText(entry.label or data.label or "")
 			if compare then
@@ -1851,25 +1880,32 @@ refreshInspector = function(win)
 				else
 					row.deltaBg:Hide()
 				end
-				local rA, gA, bA = 0.55, 0.78, 0.92
-				if entry.a then rA, gA, bA = getBarColor(entry.a, win, p) end
-				row.fill:SetColorTexture(rA, gA, bA, 0.28)
-				row.fillB:SetColorTexture(accent.r, accent.g, accent.b, 0.42)
-				local rowWidth = row:GetWidth() or 300
+				local rowWidth = max(1, (row:GetWidth() or 300) - barInset * 2)
 				local av = entry.a and entry.a.value
 				local bv = entry.b and entry.b.value
+				local colorData = entry.a or entry.b
+				local r, g, b = 0.55, 0.78, 0.92
+				if colorData then r, g, b = getBarColor(colorData, win, p) end
+				row.fill:SetVertexColor(r, g, b, 1)
 				if entry.a then
 					if type(av) == "number" and not issecretvalue(av) then
 						row.fill:SetWidth(max(4, rowWidth * min(1, av / maxvalue)))
 					else
 						row.fill:SetWidth(max(4, rowWidth * 0.25))
 					end
-					row.fill:Show()
+				elseif entry.b then
+					if type(bv) == "number" and not issecretvalue(bv) then
+						row.fill:SetWidth(max(4, rowWidth * min(1, bv / maxvalue)))
+					else
+						row.fill:SetWidth(max(4, rowWidth * 0.15))
+					end
 				else
 					row.fill:SetWidth(0)
-					row.fill:Hide()
 				end
-				if entry.b then
+				row.fill:Show()
+				if entry.a and entry.b then
+					local br, bg, bb = getBarColor(entry.b, win, p)
+					row.fillB:SetVertexColor(br, bg, bb, 1)
 					if type(bv) == "number" and not issecretvalue(bv) then
 						row.fillB:SetWidth(max(4, rowWidth * min(1, bv / maxvalue)))
 					else
@@ -1893,10 +1929,10 @@ refreshInspector = function(win)
 				else
 					ratio = max(0.08, 1 - (i - 1) * 0.07)
 				end
-				row.fill:SetWidth(max(4, (row:GetWidth() or 200) * ratio))
+				row.fill:SetWidth(max(4, (max(1, (row:GetWidth() or 200) - barInset * 2)) * ratio))
 				row.fill:Show()
 				local r, g, b2, aa = getBarColor(data, win, p)
-				row.fill:SetColorTexture(r, g, b2, 0.32)
+				row.fill:SetVertexColor(r, g, b2, aa or 1)
 			end
 			row:Show()
 		else
