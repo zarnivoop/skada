@@ -331,7 +331,7 @@ local function layoutRowIcon(row, p)
 		row.icon:SetSize(size, size)
 		row.icon:ClearAllPoints()
 		row.icon:SetPoint("LEFT", row, "LEFT", pad, 0)
-		offset = pad + size + 12
+		offset = pad + size + 9
 	end
 	if row.iconSize ~= size or row._iconOffset ~= offset then
 		row._specKey = nil
@@ -2456,7 +2456,7 @@ function mod:Update(win)
 				if not row._singleText then
 					row._singleText = true
 					row.label:ClearAllPoints()
-					row.label:SetPoint("LEFT", row, "LEFT", row._iconOffset or ((row.iconSize or 0) + 12), 0)
+					row.label:SetPoint("LEFT", row, "LEFT", row._iconOffset or ((row.iconSize or 0) + 9), 0)
 					row.label:SetPoint("RIGHT", row.columns[3], "LEFT", -2, 0)
 				end
 			else
