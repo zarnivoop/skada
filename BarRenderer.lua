@@ -1872,8 +1872,8 @@ refreshInspector = function(win)
 		if p.classcolorbars and class and not issecretvalue(class) then
 			local color = Skada.classcolors[class]
 			if color then
-				card:SetBackdropColor(color.r, color.g, color.b, 0.20)
-				card:SetBackdropBorderColor(color.r, color.g, color.b, 0.42)
+				card:SetBackdropColor(color.r, color.g, color.b, 0.40)
+				card:SetBackdropBorderColor(color.r, color.g, color.b, 0.65)
 				return
 			end
 		end
