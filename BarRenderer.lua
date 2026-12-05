@@ -1036,6 +1036,37 @@ local function canPinRow(win, row)
 	return true
 end
 
+local CIRCLE_ICON_MASK = "Interface\\AddOns\\Skada\\media\\mask\\circle.tga"
+local SPELL_ICON_MASK = "Interface\\COMMON\\common-iconmask"
+
+local function applyIconMask(texture, maskPath)
+	if not texture.AddMaskTexture then return end
+	if texture._skadaMaskPath == maskPath then return end
+	if texture._skadaMask and texture.RemoveMaskTexture then
+		texture:RemoveMaskTexture(texture._skadaMask)
+	end
+	texture._skadaMask = nil
+	texture._skadaMaskPath = nil
+	if not maskPath then return end
+	local parent = texture.GetParent and texture:GetParent()
+	local mask
+	if parent and parent.CreateMaskTexture then
+		local ok, created = pcall(parent.CreateMaskTexture, parent)
+		if ok then mask = created end
+	end
+	if not mask and UIParent and UIParent.CreateMaskTexture then
+		local ok, created = pcall(UIParent.CreateMaskTexture, UIParent)
+		if ok then mask = created end
+	end
+	if mask then
+		mask:SetTexture(maskPath)
+		mask:SetAllPoints(texture)
+		texture:AddMaskTexture(mask)
+		texture._skadaMask = mask
+		texture._skadaMaskPath = maskPath
+	end
+end
+
 local function setIcon(row, data, win, p)
 	if p.compact or p.showicons == false then
 		if row.icon:IsShown() then row.icon:Hide() end
@@ -1047,6 +1078,7 @@ local function setIcon(row, data, win, p)
 		return false
 	end
 	local icon, coord
+	local isClassIcon = false
 	local role, class, dataIcon = data.role, data.class, data.icon
 	if not issecretvalue(dataIcon) and dataIcon == 0 then dataIcon = nil end
 	local dataIconSecret = issecretvalue(dataIcon)
@@ -1060,6 +1092,7 @@ local function setIcon(row, data, win, p)
 	elseif not issecretvalue(class) and class and p.classicons and classIconCoords[class] then
 		icon = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes"
 		coord = classIconCoords[class]
+		isClassIcon = true
 	elseif dataIconSecret or dataIcon then
 		icon = dataIcon
 	elseif win.metadata and win.metadata.istargetlist then
@@ -1087,6 +1120,7 @@ local function setIcon(row, data, win, p)
 	else
 		row.icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
 	end
+	applyIconMask(row.icon, isClassIcon and CIRCLE_ICON_MASK or nil)
 	row.icon:Show()
 	layoutRowIcon(row, p)
 	row.iconFrame:EnableMouse(not p.clickthrough)
@@ -1194,30 +1228,7 @@ local function inspectorIcon(texture, data)
 	if texture.SetAlpha then texture:SetAlpha(1) end
 	if texture.SetVertexColor then texture:SetVertexColor(1, 1, 1, 1) end
 	local isSpell = data and not issecretvalue(data.icon) and data.icon and data.icon ~= 0
-	local maskPath = isSpell and "Interface\\COMMON\\common-iconmask" or "Interface\\AddOns\\Skada\\media\\mask\\circle.tga"
-	if texture.AddMaskTexture and texture._skadaMaskPath ~= maskPath then
-		if texture._skadaMask and texture.RemoveMaskTexture then
-			texture:RemoveMaskTexture(texture._skadaMask)
-		end
-		texture._skadaMask = nil
-		local parent = texture.GetParent and texture:GetParent()
-		local mask
-		if parent and parent.CreateMaskTexture then
-			local ok, created = pcall(parent.CreateMaskTexture, parent)
-			if ok then mask = created end
-		end
-		if not mask and UIParent and UIParent.CreateMaskTexture then
-			local ok, created = pcall(UIParent.CreateMaskTexture, UIParent)
-			if ok then mask = created end
-		end
-		if mask then
-			mask:SetTexture(maskPath)
-			mask:SetAllPoints(texture)
-			texture:AddMaskTexture(mask)
-			texture._skadaMask = mask
-			texture._skadaMaskPath = maskPath
-		end
-	end
+	applyIconMask(texture, isSpell and SPELL_ICON_MASK or CIRCLE_ICON_MASK)
 	if data and not issecretvalue(data.icon) and data.icon and data.icon ~= 0 then
 		if pcall(texture.SetTexture, texture, data.icon) then
 			texture:SetTexCoord(0.1, 0.9, 0.1, 0.9)
