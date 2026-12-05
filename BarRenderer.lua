@@ -1851,6 +1851,7 @@ refreshInspector = function(win)
 	end
 	local f = ensureInspector(frame)
 	f.win = win
+	local p = win.db
 	local tab = win._inspectorTab or a.tab
 	if tab == "targets" and not win._inspectorModeTargets then tab = "spells" end
 	if tab == "spells" and not win._inspectorModeSpells then tab = "targets" end
@@ -1863,9 +1864,21 @@ refreshInspector = function(win)
 	f:SetWidth(compare and (baseWidth + 74) or baseWidth)
 	styleInspector(win, frame, win.db)
 	local accent = f._accent or win.db.valuetextcolor or win.db.title.textcolor or { r = 0.55, g = 0.92, b = 1.00 }
+	local function tintCard(card, state)
+		local class = state and state.class
+		if p.classcolorbars and class and not issecretvalue(class) then
+			local color = Skada.classcolors[class]
+			if color then
+				card:SetBackdropColor(color.r, color.g, color.b, 0.20)
+				card:SetBackdropBorderColor(color.r, color.g, color.b, 0.42)
+				return
+			end
+		end
+		card:SetBackdropColor(accent.r, accent.g, accent.b, 0.03)
+		card:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.14)
+	end
 	-- Equal A/B cards
-	f.aCard:SetBackdropColor(accent.r, accent.g, accent.b, 0.03)
-	f.aCard:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.14)
+	tintCard(f.aCard, a)
 	inspectorIcon(f.icon, a)
 	f.name:SetText(a.label or "")
 	f.sub:SetText(inspectorSub(a))
@@ -1889,15 +1902,13 @@ refreshInspector = function(win)
 		strip.name:SetText(b.label or "")
 		strip.sub:SetText(inspectorSub(b))
 		strip.clear:Show()
-		strip:SetBackdropColor(accent.r, accent.g, accent.b, 0.03)
-		strip:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.14)
+		tintCard(strip, b)
 	else
 		strip.icon:Hide()
 		strip.name:SetText(L["+ Compare"])
 		strip.sub:SetText(L["Add a player to compare"])
 		strip.clear:Hide()
-		strip:SetBackdropColor(accent.r, accent.g, accent.b, 0.02)
-		strip:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.10)
+		tintCard(strip, nil)
 	end
 	for _, key in ipairs({ "spells", "targets" }) do
 		local tabButton = f.tabButtons[key]
@@ -1927,7 +1938,6 @@ refreshInspector = function(win)
 			end
 		end
 	end
-	local p = win.db
 	local colorWin = { metadata = { isspelllist = true } }
 	local barInset = p.barinset or 0
 	local rowTop = 18
