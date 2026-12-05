@@ -1534,13 +1534,15 @@ styleInspector = function(win, frame, p)
 	f.tabs:ClearAllPoints()
 	f.tabs:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -(cardTop + 44))
 	f.tabs:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -(cardTop + 44))
+	f.tabs:SetHeight(18)
 	f.colHead:ClearAllPoints()
-	f.colHead:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(cardTop + 74))
-	f.colHead:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(cardTop + 74))
+	f.colHead:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(cardTop + 44))
+	f.colHead:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(cardTop + 44))
+	f.colHead:SetHeight(18)
 	f.body:ClearAllPoints()
-	f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(cardTop + 74))
+	f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(cardTop + 44))
 	f.body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
-	f._bodyTop = cardTop + 74
+	f._bodyTop = cardTop + 44
 	f.close:ClearAllPoints()
 	f.close:SetPoint("TOPRIGHT", f.titleBar, "TOPRIGHT", -6, -6)
 	f.grip:ClearAllPoints()
@@ -1577,7 +1579,15 @@ styleInspector = function(win, frame, p)
 	f.bStrip.sub:SetTextColor((p.valuetextcolor or p.labelcolor).r, (p.valuetextcolor or p.labelcolor).g, (p.valuetextcolor or p.labelcolor).b, 0.85)
 	for _, key in ipairs({ "spells", "targets" }) do
 		local b = f.tabButtons[key]
-		b.text:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), max(9, min(12, (p.columnheaderfontsize or 8) + 1)), "")
+		b:SetHeight(18)
+		b:SetWidth(56)
+		b:ClearAllPoints()
+		if key == "spells" then
+			b:SetPoint("LEFT", f.tabs, "LEFT", 0, 0)
+		else
+			b:SetPoint("LEFT", f.tabs, "LEFT", 56, 0)
+		end
+		b.text:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), 9, "")
 		if b.bg then b.bg:SetColorTexture(accent.r, accent.g, accent.b, 0.14) end
 		if b.line then b.line:SetColorTexture(accent.r, accent.g, accent.b, 0.85) end
 	end
@@ -1585,7 +1595,7 @@ styleInspector = function(win, frame, p)
 	f.grip:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.55)
 	f.colName:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), max(9, min(12, (p.columnheaderfontsize or 8) + 1)), "")
 	f.colName:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.7)
-	f.colName:SetText(L["SPELL"])
+	f.colName:SetText("")
 	f.colA:SetFont(fontPath(p.columnheaderfont or p.barfont, "Marcellus"), max(9, min(12, (p.columnheaderfontsize or 8) + 1)), "")
 	f.colA:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.9)
 	f.colA:SetText("A")
@@ -1597,7 +1607,7 @@ styleInspector = function(win, frame, p)
 	f.colD:SetText(L["DELTA"])
 	local rowHeight = p.compact and min(p.barheight or 22, 16) or (p.barheight or 22)
 	local rowStep = rowHeight + (p.barspacing or 1)
-	local rowTop = (win._inspectorB ~= nil) and 16 or 0
+	local rowTop = 18
 	f.rowHeight = rowHeight
 	f.rowStep = rowStep
 	local barTexture = frame._barTexture or mediaStatusbar(p.bartexture)
@@ -1900,7 +1910,7 @@ refreshInspector = function(win)
 	end
 	local p = win.db
 	local barInset = p.barinset or 0
-	local rowTop = compare and 16 or 0
+	local rowTop = 18
 	local step = f.rowStep or 44
 	local desired = (f._bodyTop or 138) + rowTop + #entries * step + 14
 	local uiBottom = UIParent and UIParent:GetBottom() or 0
