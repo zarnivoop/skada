@@ -938,7 +938,6 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 
 	-- Apply a theme table to a window, preserving identity fields
 	function Skada:ApplyThemeToWindow(win, theme)
-		win.db.bartexturepath = nil
 		-- Themes are complete style presets, not patches over whatever the
 		-- previous theme left behind. Resolve them over the canonical style
 		-- defaults, then preserve identity, position and behavior choices.

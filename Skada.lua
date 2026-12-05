@@ -3029,33 +3029,6 @@ function Skada:ApplyColumnToggleMigration()
 	return 0
 end
 
--- The per-window "Follow Ellesmere" experiment was removed. Saved windows may
--- still carry its texture override; clear those fields once so a normal theme
--- apply is visible again.
-function Skada:CleanupEllesmereFollowExperiment()
-	if self.db.profile.ellesmereFollowCleaned then return end
-	self.db.profile.ellesmereFollowCleaned = true
-	for _, win in ipairs(self:GetWindows()) do
-		local db = win.db
-		if type(db) == "table" then
-			local path = db.bartexturepath
-			local isEllesmerePath = type(path) == "string" and path:lower():find("ellesmereui", 1, true) ~= nil
-			if db.followellesmere or isEllesmerePath then
-				if isEllesmerePath then db.bartexturepath = nil end
-				if type(db.bartexture) == "string" and db.bartexture:match("^Ellesmere:") then
-					db.bartexture = db._ellesmereBaseTexture or "Forever Bar"
-				end
-			end
-			db.followellesmere = nil
-			db._ellesmereSig = nil
-			db._ellesmereBaseTexture = nil
-			db._ellesmereBaseTexturePath = nil
-			db.iconshape = nil
-			db.iconcrop = nil
-		end
-	end
-
-end
 
 function Skada:ApplyThemeMigration()
 	if self.db.profile.themeMigrated then
@@ -3912,7 +3885,6 @@ function Skada:OnEnable()
 	end
 
 	self:ApplyThemeMigration()
-	self:CleanupEllesmereFollowExperiment()
 	self:ApplyTitleFontMigration()
 	self:ApplyColumnToggleMigration()
 	self:ApplyCombatModeDefaultMigration()
