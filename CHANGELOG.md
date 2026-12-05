@@ -1,3 +1,14 @@
+## 2.11.0
+Player comparison and interface fixes
+- Added a pinned player comparison panel: click a player icon to compare two players side by side
+- Comparison works across damage, healing, damage taken, absorbs, avoidable damage, enemy damage taken, interrupts and dispels
+- Rows show each player's ability values, the difference, and a spell or target breakdown
+- Comparison cards use class colors, follow the active theme, and can be dragged and resized to fit their rows
+- Removed the old current-versus-previous Compare mode
+- Disabled Modules now explain what each module does
+- Fixed module checkboxes not responding and the Apply button not enabling
+- Improved player and spell icon shapes, colors, and icon-to-name spacing in lists and comparison cards
+
 ## 2.10.2
 Column and combat display fixes
 - Restored configured columns when single-value mode was still enabled
