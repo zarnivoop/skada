@@ -3035,13 +3035,11 @@ end
 function Skada:CleanupEllesmereFollowExperiment()
 	if self.db.profile.ellesmereFollowCleaned then return end
 	self.db.profile.ellesmereFollowCleaned = true
-	local followed = {}
 	for _, win in ipairs(self:GetWindows()) do
 		local db = win.db
 		if type(db) == "table" then
 			local path = db.bartexturepath
 			local isEllesmerePath = type(path) == "string" and path:lower():find("ellesmereui", 1, true) ~= nil
-			if db.followellesmere then followed[#followed + 1] = win end
 			if db.followellesmere or isEllesmerePath then
 				if isEllesmerePath then db.bartexturepath = nil end
 				if type(db.bartexture) == "string" and db.bartexture:match("^Ellesmere:") then
@@ -3056,17 +3054,7 @@ function Skada:CleanupEllesmereFollowExperiment()
 			db.iconcrop = nil
 		end
 	end
-	-- Windows that were following the removed experiment land on the static
-	-- Ellesmere UI preset instead of an in-between texture.
-	local preset
-	for _, theme in ipairs(self.themePresets or {}) do
-		if theme.name == "Ellesmere UI" then preset = theme break end
-	end
-	if preset then
-		for _, win in ipairs(followed) do
-			self:ApplyThemeToWindow(win, preset)
-		end
-	end
+
 end
 
 function Skada:ApplyThemeMigration()
