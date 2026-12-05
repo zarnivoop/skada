@@ -1193,7 +1193,13 @@ local function inspectorIcon(texture, data)
 	if texture.SetBlendMode then texture:SetBlendMode("BLEND") end
 	if texture.SetAlpha then texture:SetAlpha(1) end
 	if texture.SetVertexColor then texture:SetVertexColor(1, 1, 1, 1) end
-	if texture.AddMaskTexture and not texture._skadaMask then
+	local isSpell = data and not issecretvalue(data.icon) and data.icon and data.icon ~= 0
+	local maskFile = isSpell and "rounded.tga" or "circle.tga"
+	if texture.AddMaskTexture and texture._skadaMaskPath ~= maskFile then
+		if texture._skadaMask and texture.RemoveMaskTexture then
+			texture:RemoveMaskTexture(texture._skadaMask)
+		end
+		texture._skadaMask = nil
 		local parent = texture.GetParent and texture:GetParent()
 		local mask
 		if parent and parent.CreateMaskTexture then
@@ -1205,10 +1211,11 @@ local function inspectorIcon(texture, data)
 			if ok then mask = created end
 		end
 		if mask then
-			mask:SetTexture("Interface\\AddOns\\Skada\\media\\mask\\circle.tga")
+			mask:SetTexture("Interface\\AddOns\\Skada\\media\\mask\\" .. maskFile)
 			mask:SetAllPoints(texture)
 			texture:AddMaskTexture(mask)
 			texture._skadaMask = mask
+			texture._skadaMaskPath = maskFile
 		end
 	end
 	if data and not issecretvalue(data.icon) and data.icon and data.icon ~= 0 then
