@@ -953,12 +953,22 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 		return e and e._Looks and type(e._Looks.Shown) == "function" and type(e._Looks.TextureList) == "function"
 	end
 
+	-- The look engine is loaded in stages. BorderPxSliderCfg is needed by the
+	-- window border adapters; calling Shown before it exists makes Ellesmere's
+	-- own error handler report one error per adapter read.
+	function Skada:EllesmereReady()
+		local e = ellesmere()
+		return self:EllesmereAvailable()
+			and type(e.BorderPxSliderCfg) == "function"
+			and e._Themes and type(e._Themes.State) == "function"
+	end
+
 	function Skada:EnsureEllesmereAppearance()
-		if self:EllesmereAvailable() then return true end
+		if self:EllesmereReady() then return true end
 		if not ellesmere() then return false end
 		local loader = (_G.C_AddOns and _G.C_AddOns.LoadAddOn) or _G.LoadAddOn
 		if loader then pcall(loader, "EllesmereUIOptions") end
-		return self:EllesmereAvailable()
+		return self:EllesmereReady()
 	end
 
 	local ellesmereTexturesRegistered = false
@@ -1102,6 +1112,7 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 
 	function Skada:ApplyEllesmereToWindow(win, force)
 		if not win or not win.db or not self:EnsureEllesmereAppearance() then return false end
+		if not self:EllesmereReady() then return false end
 		if win.db._ellesmereBaseTexture == nil then
 			win.db._ellesmereBaseTexture = win.db.bartexture
 		end
@@ -1126,7 +1137,7 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 	end
 
 	function Skada:RefreshEllesmereWindows()
-		if not self:EllesmereAvailable() then return end
+		if not self:EllesmereReady() then return end
 		for _, win in ipairs(self:GetWindows()) do
 			if win.db and win.db.followellesmere then
 				self:ApplyEllesmereToWindow(win)

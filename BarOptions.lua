@@ -911,10 +911,8 @@ local function AddDisplayOptions(win, options)
 				set = function(_, value)
 					db.followellesmere = value and true or nil
 					if value then
-						if not Skada:ApplyEllesmereToWindow(win, true) then
-							db.followellesmere = nil
-							Skada:Print(L["Ellesmere UI could not be loaded."])
-						end
+						-- The watcher retries when EllesmereUIOptions finishes loading.
+						Skada:ApplyEllesmereToWindow(win, true)
 					else
 						db._ellesmereSig = nil
 					end
