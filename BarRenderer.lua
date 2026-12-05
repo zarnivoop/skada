@@ -1222,6 +1222,12 @@ local function ensureInspector(frame)
 		edgeFile = "Interface\\Buttons\\WHITE8X8",
 		edgeSize = 1,
 	})
+	f.titleBar = CreateFrame("Frame", nil, f, "BackdropTemplate")
+	f.titleBar:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	f.titleBar:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
+	f.titleBar:SetHeight(30)
+	f.titleBar.bg = f.titleBar:CreateTexture(nil, "BACKGROUND")
+	f.titleBar.bg:SetAllPoints()
 	f.kicker = f:CreateFontString(nil, "OVERLAY")
 	f.kicker:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -7)
 	f.aCard = CreateFrame("Frame", nil, f, "BackdropTemplate")
@@ -1479,13 +1485,59 @@ styleInspector = function(win, frame, p)
 		tileSize = p.background and p.background.tilesize or 0,
 		edgeSize = 0,
 	})
-	f:SetBackdropColor(bg.r, bg.g, bg.b, max(0.75, bg.a or 0.9))
+	f:SetBackdropColor(bg.r, bg.g, bg.b, bg.a or 0.9)
 	Skada:ApplyBorder(f, p.background and p.background.bordertexture, p.background and p.background.bordercolor, p.background and p.background.borderthickness)
 	local accent = p.valuetextcolor or p.title.textcolor or p.labelcolor or { r = 0.55, g = 0.92, b = 1.00 }
 	local accentAlpha = accent.a or 1
 	local headerColor = p.columnheadertextcolor or p.title.textcolor
-	f.kicker:SetFont(fontPath(p.columnheaderfont or "Marcellus", "Marcellus"), 9, "")
-	f.kicker:SetTextColor(headerColor.r, headerColor.g, headerColor.b, 0.8)
+	local titleColor = p.title.textcolor or p.labelcolor
+	local titleHeight = p.title.height or 30
+	f.titleBar:SetHeight(titleHeight)
+	local c1 = p.title.color or { r = 0.02, g = 0.05, b = 0.06, a = 0.8 }
+	local c2 = p.title.color2 or c1
+	f.titleBar.bg:SetColorTexture(1, 1, 1, 1)
+	f.titleBar.bg:SetGradient("HORIZONTAL",
+		CreateColor(srgbToLinear(c1.r), srgbToLinear(c1.g), srgbToLinear(c1.b), c1.a or 1),
+		CreateColor(srgbToLinear(c2.r), srgbToLinear(c2.g), srgbToLinear(c2.b), c2.a or 1))
+	Skada:ApplyBorder(f.titleBar, p.title.bordertexture, p.title.bordercolor, p.title.borderthickness)
+	f.kicker:SetFont(fontPath(p.title.font, "Cinzel"), p.title.fontsize or 13, p.title.fontflags or "")
+	f.kicker:SetTextColor(titleColor.r, titleColor.g, titleColor.b, titleColor.a or 1)
+	f.kicker:SetWidth(max(60, (f:GetWidth() or 300) - 46))
+	f.kicker:SetJustifyH(p.title.textalign or "LEFT")
+	f.kicker:ClearAllPoints()
+	if (p.title.textalign or "LEFT") == "CENTER" then
+		f.kicker:SetPoint("CENTER", f.titleBar, "CENTER", 0, 0)
+	elseif (p.title.textalign or "LEFT") == "RIGHT" then
+		f.kicker:SetPoint("RIGHT", f.titleBar, "RIGHT", -10, 0)
+	else
+		f.kicker:SetPoint("LEFT", f.titleBar, "LEFT", 10, 0)
+	end
+	applyShadow(f.kicker, p.textshadow)
+	local cardTop = titleHeight + 8
+	f.aCard:ClearAllPoints()
+	f.aCard:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -cardTop)
+	f.aCard:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -cardTop)
+	f.bStrip:ClearAllPoints()
+	f.bStrip:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -(cardTop + 44))
+	f.bStrip:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -(cardTop + 44))
+	f.tabs:ClearAllPoints()
+	f.tabs:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -(cardTop + 96))
+	f.tabs:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -(cardTop + 96))
+	f.colHead:ClearAllPoints()
+	f.colHead:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(cardTop + 126))
+	f.colHead:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(cardTop + 126))
+	f.body:ClearAllPoints()
+	f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(cardTop + 126))
+	f.body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	f._bodyTop = cardTop + 126
+	f.close:ClearAllPoints()
+	f.close:SetPoint("TOPRIGHT", f.titleBar, "TOPRIGHT", -6, -6)
+	f.grip:ClearAllPoints()
+	f.grip:SetPoint("TOPRIGHT", f.titleBar, "TOPRIGHT", -30, -6)
+	f.dragArea:ClearAllPoints()
+	f.dragArea:SetPoint("TOPLEFT", f.titleBar, "TOPLEFT", 0, 0)
+	f.dragArea:SetPoint("TOPRIGHT", f.titleBar, "TOPRIGHT", -30, 0)
+	f.dragArea:SetHeight(titleHeight)
 	f.name:SetFont(fontPath(p.title.font, "Cinzel"), max(16, (p.title.fontsize or 13) + 2), "")
 	f.name:SetTextColor((p.title.textcolor or p.labelcolor).r, (p.title.textcolor or p.labelcolor).g, (p.title.textcolor or p.labelcolor).b, 1)
 	f.sub:SetFont(fontPath(p.barfont, "ABF"), 11, "")
@@ -1839,12 +1891,12 @@ refreshInspector = function(win)
 	local barInset = p.barinset or 0
 	local rowTop = compare and 16 or 0
 	local step = f.rowStep or 44
-	local desired = 138 + rowTop + #entries * step + 14
+	local desired = (f._bodyTop or 138) + rowTop + #entries * step + 14
 	local uiBottom = UIParent and UIParent:GetBottom() or 0
 	local top = f:GetTop() or frame:GetTop()
 	local available = top and (top - uiBottom - 8) or 600
 	f:SetHeight(max(180, min(desired, max(180, available))))
-	local maxRows = max(1, floor((f:GetHeight() - 138 - rowTop - 14) / step))
+	local maxRows = max(1, floor((f:GetHeight() - (f._bodyTop or 138) - rowTop - 14) / step))
 	for i, row in ipairs(f.rows) do
 		local entry = entries[i]
 		local data = entry and (entry.a or entry.b)
