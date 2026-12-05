@@ -1025,7 +1025,7 @@ local function canPinRow(win, row)
 		or win.metadata.istargetlist or win.metadata.issetlist then
 		return false
 	end
-	if not (win.metadata.click1 or win.metadata.click2) then return false end
+	if not (win.metadata.click1 or win.metadata.click2 or win._inspector) then return false end
 	if not issecretvalue(row.id) and row.id == "total" then return false end
 	return true
 end
@@ -1278,6 +1278,9 @@ local function ensureInspector(frame)
 			win._inspector = nil
 			win._inspectorB = nil
 			win._inspectorTab = nil
+			win._inspectorModeSpells = nil
+			win._inspectorModeTargets = nil
+			win._inspectorModeName = nil
 			if win.bargroup then updateInspectorMarks(win) end
 		end
 		f:Hide()
@@ -1651,7 +1654,7 @@ styleInspector = function(win, frame, p)
 end
 
 local function buildInspectorRows(win, state, tab)
-	local mode = (tab == "targets") and win.metadata.click2 or win.metadata.click1
+	local mode = (tab == "targets") and win._inspectorModeTargets or win._inspectorModeSpells
 	if not mode or not mode.Update then return {} end
 	local set = win:get_selected_set()
 	if type(set) ~= "table" then return {} end
@@ -1835,7 +1838,7 @@ refreshInspector = function(win)
 		if win then updateInspectorMarks(win) end
 		return
 	end
-	if not frame:IsShown() or not (win.metadata and (win.metadata.click1 or win.metadata.click2)) then
+	if not frame:IsShown() or not (win._inspectorModeSpells or win._inspectorModeTargets) then
 		if frame.inspector then frame.inspector:Hide() end
 		updateInspectorMarks(win)
 		return
@@ -1843,9 +1846,9 @@ refreshInspector = function(win)
 	local f = ensureInspector(frame)
 	f.win = win
 	local tab = win._inspectorTab or a.tab
-	if tab == "targets" and not win.metadata.click2 then tab = "spells" end
-	if tab == "spells" and not win.metadata.click1 then tab = "targets" end
-	if not tab then tab = win.metadata.click1 and "spells" or "targets" end
+	if tab == "targets" and not win._inspectorModeTargets then tab = "spells" end
+	if tab == "spells" and not win._inspectorModeSpells then tab = "targets" end
+	if not tab then tab = win._inspectorModeSpells and "spells" or "targets" end
 	win._inspectorTab = tab
 	refreshInspectorState(win, a)
 	refreshInspectorState(win, b)
@@ -1861,7 +1864,17 @@ refreshInspector = function(win)
 	f.name:SetText(a.label or "")
 	f.sub:SetText(inspectorSub(a))
 	f.aClear:Show()
-	f.kicker:SetText(compare and L["Player comparison"] or L["Player details"])
+	local title = win._inspectorModeName
+	if title and not compare then
+		local ok, text = pcall(string.format, L["%s details"], title)
+		if ok then title = text end
+	elseif title then
+		local ok, text = pcall(string.format, L["%s comparison"], title)
+		if ok then title = text end
+	else
+		title = compare and L["Player comparison"] or L["Player details"]
+	end
+	f.kicker:SetText(title)
 	local strip = f.bStrip
 	strip:Show()
 	if b then
@@ -1882,7 +1895,7 @@ refreshInspector = function(win)
 	end
 	for _, key in ipairs({ "spells", "targets" }) do
 		local tabButton = f.tabButtons[key]
-		local available = (key == "spells" and win.metadata.click1) or (key == "targets" and win.metadata.click2)
+		local available = (key == "spells" and win._inspectorModeSpells) or (key == "targets" and win._inspectorModeTargets)
 		tabButton:SetShown(available and true or false)
 		tabButton._active = key == tab
 		tabButton.text:SetTextColor(tabButton._active and 0.92 or 0.51, tabButton._active and 1.00 or 0.67, tabButton._active and 1.00 or 0.73, tabButton._active and 1 or 0.8)
@@ -2046,6 +2059,11 @@ pinInspector = function(win, row)
 	end
 	if not a and b then
 		a, b = b, nil
+	end
+	if not a then
+		win._inspectorModeSpells = win.metadata and win.metadata.click1
+		win._inspectorModeTargets = win.metadata and win.metadata.click2
+		win._inspectorModeName = win.selectedmode and win.selectedmode.GetName and win.selectedmode:GetName()
 	end
 	if same(a) then
 		win._inspector = b
