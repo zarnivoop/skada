@@ -754,27 +754,28 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 	})
 
 	-- A static take on the EllesmereUI house look: dark neutral panel, soft
-	-- bronze accent, thin border and class-colored bars. It deliberately uses
+	-- bronze accent, thin border, flat bronze bars and class-colored names. It deliberately uses
 	-- only Skada's own media so it works without EllesmereUI installed.
 	addForeverVariant(14, "Ellesmere UI", {
-		barheight = 22,
-		barspacing = 1,
-		barinset = 1,
-		bartexture = "Glaze2",
+		barheight = 20,
+		barspacing = 0,
+		barinset = 0,
+		bartexture = "None",
 		barfont = Skada.ThemeFonts.bar,
 		barfontsize = 13,
-		barcolor = { r = 0.35, g = 0.55, b = 0.72, a = 1 },
-		barbgcolor = { r = 0.010, g = 0.012, b = 0.016, a = 0.35 },
-		labelcolor = { r = 0.96, g = 0.96, b = 0.98, a = 1 },
-		valuetextcolor = { r = 0.94, g = 0.94, b = 0.97, a = 1 },
-		classcolorbars = true,
+		barcolor = { r = 0.76, g = 0.51, b = 0.32, a = 1 },
+		barbgcolor = { r = 0.016, g = 0.014, b = 0.012, a = 0.18 },
+		labelcolor = { r = 0.98, g = 0.95, b = 0.91, a = 1 },
+		valuetextcolor = { r = 1.00, g = 0.93, b = 0.84, a = 1 },
+		classcolorbars = false,
 		classcolormix = { r = 0.025, g = 0.025, b = 0.032, a = 1 },
 		classcolormixamount = 0.42,
-		classcolortext = false,
+		classcolortext = true,
 		classicons = true,
 		roleicons = false,
-		alternaterows = false,
-		showrowseparators = false,
+		alternaterows = true,
+		showrowseparators = true,
+		rowseparatorcolor = { r = 0.76, g = 0.51, b = 0.32, a = 0.18 },
 		spark = false,
 		hovercolor = { r = 0.86, g = 0.65, b = 0.50, a = 0.065 },
 		overkillcolor = { r = 0.88, g = 0.30, b = 0.22, a = 0.65 },
@@ -790,11 +791,11 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 			font = Skada.ThemeFonts.title,
 			fontsize = 14,
 			fontflags = "",
-			texture = "Skada Glass",
+			texture = "None",
 			bordertexture = "Forever Line",
 			borderthickness = 1,
-			color = { r = 0.035, g = 0.033, b = 0.032, a = 0.86 },
-			color2 = { r = 0.012, g = 0.012, b = 0.014, a = 0.86 },
+			color = { r = 0.070, g = 0.050, b = 0.035, a = 0.88 },
+			color2 = { r = 0.018, g = 0.014, b = 0.012, a = 0.88 },
 			bordercolor = { r = 0.86, g = 0.65, b = 0.50, a = 0.24 },
 			textcolor = { r = 0.97, g = 0.96, b = 0.95, a = 1 },
 			textalign = "LEFT",
@@ -808,8 +809,8 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 			borderthickness = 1,
 			tile = false,
 			tilesize = 0,
-			color = { r = 0.012, g = 0.013, b = 0.016, a = 0.42 },
-			bordercolor = { r = 0.80, g = 0.60, b = 0.45, a = 0.18 },
+			color = { r = 0.018, g = 0.015, b = 0.012, a = 0.52 },
+			bordercolor = { r = 0.80, g = 0.58, b = 0.40, a = 0.24 },
 		},
 	})
 
@@ -998,6 +999,7 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 
 	-- Apply a theme table to a window, preserving identity fields
 	function Skada:ApplyThemeToWindow(win, theme)
+		win.db.bartexturepath = nil
 		-- Themes are complete style presets, not patches over whatever the
 		-- previous theme left behind. Resolve them over the canonical style
 		-- defaults, then preserve identity, position and behavior choices.
