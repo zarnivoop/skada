@@ -1193,7 +1193,8 @@ local function inspectorIcon(texture, data)
 	if texture.SetBlendMode then texture:SetBlendMode("BLEND") end
 	if texture.SetAlpha then texture:SetAlpha(1) end
 	if texture.SetVertexColor then texture:SetVertexColor(1, 1, 1, 1) end
-	local maskPath = "Interface\\COMMON\\common-iconmask"
+	local isSpell = data and not issecretvalue(data.icon) and data.icon and data.icon ~= 0
+	local maskPath = isSpell and "Interface\\COMMON\\common-iconmask" or "Interface\\AddOns\\Skada\\media\\mask\\circle.tga"
 	if texture.AddMaskTexture and texture._skadaMaskPath ~= maskPath then
 		if texture._skadaMask and texture.RemoveMaskTexture then
 			texture:RemoveMaskTexture(texture._skadaMask)
