@@ -936,8 +936,217 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 		frame:Show()
 	end
 
+	-- ---- Ellesmere UI appearance follow -------------------------------------
+	-- Ellesmere's Appearance themes write a set of look controls across its
+	-- modules. The values below are the effective ones (Shown), so a custom
+	-- setup follows too, not just the named presets.
+	local function ellesmere()
+		return _G.EllesmereUI
+	end
+
+	function Skada:EllesmereDetected()
+		return ellesmere() ~= nil
+	end
+
+	function Skada:EllesmereAvailable()
+		local e = ellesmere()
+		return e and e._Looks and type(e._Looks.Shown) == "function" and type(e._Looks.TextureList) == "function"
+	end
+
+	function Skada:EnsureEllesmereAppearance()
+		if self:EllesmereAvailable() then return true end
+		if not ellesmere() then return false end
+		local loader = (_G.C_AddOns and _G.C_AddOns.LoadAddOn) or _G.LoadAddOn
+		if loader then pcall(loader, "EllesmereUIOptions") end
+		return self:EllesmereAvailable()
+	end
+
+	local ellesmereTexturesRegistered = false
+	local function registerEllesmereTextures()
+		if ellesmereTexturesRegistered then return end
+		local e = ellesmere()
+		if not (e and e._Looks and type(e._Looks.TextureList) == "function") then return end
+		local LSM = LibStub and LibStub("LibSharedMedia-3.0", true)
+		if not LSM then return end
+		local ok, list = pcall(e._Looks.TextureList)
+		if not ok or type(list) ~= "table" or type(list.lookup) ~= "table" then return end
+		for key, path in pairs(list.lookup) do
+			if type(key) == "string" and type(path) == "string" and not key:match("^sm:") then
+				local name = "Ellesmere: " .. key
+				if not LSM:Fetch("statusbar", name) then
+					pcall(LSM.Register, LSM, "statusbar", name, path)
+				end
+			end
+		end
+		ellesmereTexturesRegistered = true
+	end
+
+	local function shown(tab, ctl)
+		local e = ellesmere()
+		if not (e and e._Looks and type(e._Looks.Shown) == "function") then return nil end
+		local ok, value = pcall(e._Looks.Shown, tab, ctl)
+		return ok and value or nil
+	end
+
+	local function resolveColor(value, fallback)
+		if type(value) ~= "table" then return fallback end
+		local r, g, b, a = value.r, value.g, value.b, value.a
+		if value.mode == "class" then
+			local e = ellesmere()
+			if e and type(e.GetPlayerClassColor) == "function" then
+				local ok, cr, cg, cb = pcall(e.GetPlayerClassColor)
+				if ok and type(cr) == "number" then r, g, b = cr, cg, cb end
+			end
+		end
+		return {
+			r = type(r) == "number" and r or (fallback and fallback.r) or 1,
+			g = type(g) == "number" and g or (fallback and fallback.g) or 1,
+			b = type(b) == "number" and b or (fallback and fallback.b) or 1,
+			a = type(a) == "number" and a or 1,
+		}
+	end
+
+	local function mappedEllesmereValues()
+		registerEllesmereTextures()
+		local values = {}
+
+		local textureKey = shown("bars", "texture")
+		if type(textureKey) == "string" and textureKey ~= "none" then
+			if textureKey:sub(1, 3) == "sm:" then
+				values.bartexture = textureKey:sub(4)
+			else
+				values.bartexture = "Ellesmere: " .. textureKey
+			end
+		end
+
+		local borderStyle = shown("windows", "borderStyle")
+		local borderSize = tonumber(shown("windows", "borderSize")) or 1
+		borderSize = min(2, max(0, borderSize))
+		local borderColor = resolveColor(shown("windows", "borderColor"), nil)
+		local borderTexture = borderStyle == "shadow" and "Glow" or "Forever Line"
+		if borderStyle == "none" then borderSize = 0 end
+		values.background = {}
+		values.title = {}
+		if borderColor then
+			values.background.bordercolor = borderColor
+			values.title.bordercolor = borderColor
+		end
+		values.background.borderthickness = borderSize
+		values.background.bordertexture = borderTexture
+		values.title.borderthickness = borderSize
+		values.title.bordertexture = borderTexture
+
+		local shape = shown("icons", "shape")
+		local radius = tonumber(shown("icons", "radius")) or 0
+		local crop = tonumber(shown("icons", "crop")) or 10
+		if shape == "circle" then
+			values.iconshape = "circle"
+		elseif shape == "csquare" or (shape == "none" and radius > 0) then
+			values.iconshape = "rounded"
+		else
+			values.iconshape = "none"
+		end
+		values.iconcrop = max(0, min(0.25, crop / 100))
+
+		local e = ellesmere()
+		if e and type(e.ResolveActiveAccent) == "function" then
+			local ok, r, g, b = pcall(e.ResolveActiveAccent)
+			if ok and type(r) == "number" then
+				local accent = { r = r, g = g, b = b, a = 1 }
+				values.columnheadertextcolor = accent
+				values.hovercolor = { r = r, g = g, b = b, a = 0.07 }
+				values.sparkcolor = accent
+				values.sparkglowcolor = { r = r, g = g, b = b, a = 0.55 }
+				values.selfhighlightcolor = { r = r, g = g, b = b, a = 0.10 }
+			end
+		end
+
+		local dark
+		if e and e._Themes and type(e._Themes.State) == "function" and type(e._Themes.Dark) == "function" then
+			local ok, state = pcall(e._Themes.State)
+			if ok and type(state) == "table" then
+				local ok2, isDark = pcall(e._Themes.Dark, state.active)
+				if ok2 then dark = isDark end
+			end
+		end
+		local base = Skada.themeDefaults or Skada.windowdefaults or {}
+		local function copyColor(color)
+			if type(color) ~= "table" then return nil end
+			return { r = color.r, g = color.g, b = color.b, a = color.a }
+		end
+		if dark then
+			values.background.color = { r = 0.012, g = 0.012, b = 0.016, a = 0.94 }
+			values.title.color = { r = 0.008, g = 0.008, b = 0.012, a = 0.96 }
+			values.title.color2 = { r = 0.002, g = 0.002, b = 0.004, a = 0.96 }
+			values.barbgcolor = { r = 0.000, g = 0.000, b = 0.000, a = 0.45 }
+			values.labelcolor = { r = 0.96, g = 0.96, b = 0.98, a = 1 }
+			values.valuetextcolor = { r = 0.92, g = 0.92, b = 0.96, a = 1 }
+		else
+			values.background.color = copyColor(base.background and base.background.color)
+			values.title.color = copyColor(base.title and base.title.color)
+			values.title.color2 = copyColor(base.title and base.title.color2)
+			values.barbgcolor = copyColor(base.barbgcolor)
+			values.labelcolor = copyColor(base.labelcolor)
+			values.valuetextcolor = copyColor(base.valuetextcolor)
+		end
+
+		local accent = values.columnheadertextcolor
+		local sig = table.concat({
+			tostring(values.bartexture), tostring(borderStyle), tostring(borderSize),
+			tostring(borderColor and borderColor.r), tostring(borderColor and borderColor.g), tostring(borderColor and borderColor.b),
+			tostring(values.iconshape), tostring(values.iconcrop), tostring(accent and accent.r),
+			tostring(accent and accent.g), tostring(accent and accent.b), tostring(dark),
+		}, "|")
+		return values, sig
+	end
+
+	function Skada:ApplyEllesmereToWindow(win, force)
+		if not win or not win.db or not self:EnsureEllesmereAppearance() then return false end
+		if win.db._ellesmereBaseTexture == nil then
+			win.db._ellesmereBaseTexture = win.db.bartexture
+		end
+		local values, sig = mappedEllesmereValues()
+		if not values.bartexture then values.bartexture = win.db._ellesmereBaseTexture end
+		if not force and win.db._ellesmereSig == sig then return false end
+		win.db.followellesmere = true
+		win.db._ellesmereSig = sig
+		for key, value in pairs(values) do
+			if key == "background" or key == "title" then
+				local target = win.db[key]
+				if type(target) ~= "table" then target = {}; win.db[key] = target end
+				for k, v in pairs(value) do target[k] = v end
+			else
+				win.db[key] = value
+			end
+		end
+		win:Wipe()
+		Skada:ApplySettings()
+		Skada:UpdateDisplay(true)
+		return true
+	end
+
+	function Skada:RefreshEllesmereWindows()
+		if not self:EllesmereAvailable() then return end
+		for _, win in ipairs(self:GetWindows()) do
+			if win.db and win.db.followellesmere then
+				self:ApplyEllesmereToWindow(win)
+			end
+		end
+	end
+
+	if not Skada._ellesmereTicker and _G.C_Timer and _G.C_Timer.NewTicker then
+		Skada._ellesmereTicker = _G.C_Timer.NewTicker(1, function()
+			if Skada.RefreshEllesmereWindows then Skada:RefreshEllesmereWindows() end
+		end)
+	end
+
 	-- Apply a theme table to a window, preserving identity fields
 	function Skada:ApplyThemeToWindow(win, theme)
+		-- A manually applied theme ends the live Ellesmere follow; otherwise the
+		-- watcher would immediately overwrite the theme the user picked.
+		win.db.followellesmere = nil
+		win.db._ellesmereSig = nil
+		win.db._ellesmereBaseTexture = nil
 		-- Themes are complete style presets, not patches over whatever the
 		-- previous theme left behind. Resolve them over the canonical style
 		-- defaults, then preserve identity, position and behavior choices.
