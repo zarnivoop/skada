@@ -1019,7 +1019,13 @@ function mod:Layout(win)
 	end
 end
 
+local function comparisonEnabled()
+	local profile = Skada.db and Skada.db.profile
+	return not (profile and profile.modulesBlocked and profile.modulesBlocked["Player comparison"])
+end
+
 local function canPinRow(win, row)
+	if not comparisonEnabled() then return false end
 	if not win or not win.metadata or not row then return false end
 	if win.metadata.click or win.metadata.is_modelist or win.metadata.isspelllist
 		or win.metadata.istargetlist or win.metadata.issetlist then
@@ -1833,7 +1839,7 @@ refreshInspector = function(win)
 	local frame = win and win.bargroup
 	local a = win and win._inspector
 	local b = win and win._inspectorB
-	if not frame or not a then
+	if not frame or not a or not comparisonEnabled() then
 		if frame and frame.inspector then frame.inspector:Hide() end
 		if win then updateInspectorMarks(win) end
 		return

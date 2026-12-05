@@ -1,6 +1,8 @@
 local _, Skada = ...
 local SecretHelper = Skada.SecretHelper
 
+Skada:AddLoadableModule("Player comparison", "Pin two players side by side in the bar window.", function() end)
+
 Skada:AddLoadableModule("Compare", nil, function(Skada, L)
 	if Skada.db.profile.modulesBlocked.Compare then return end
 
