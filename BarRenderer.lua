@@ -133,6 +133,7 @@ local function mediaBackground(key)
 end
 
 local function fontPath(key, fallback)
+	if type(key) == "string" and key:find("\\", 1, true) then return key end
 	return media:Fetch("font", key) or media:Fetch("font", fallback) or "Fonts\\FRIZQT__.TTF"
 end
 

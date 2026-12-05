@@ -1024,13 +1024,29 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 		local e = ellesmere()
 
 		local textureKey = shown("bars", "texture")
-		if type(textureKey) == "string" and textureKey ~= "none" then
-			if textureKey:sub(1, 3) == "sm:" then
+		if type(textureKey) == "string" then
+			if textureKey == "none" then
+				-- Clean/None is a flat fill in Ellesmere. Do not keep the previous
+				-- theme's texture, or following a flat look appears to do nothing.
+				values.bartexture = "None"
+				values.bartexturepath = nil
+			elseif textureKey:sub(1, 3) == "sm:" then
 				values.bartexture = textureKey:sub(4)
+				values.bartexturepath = ellesmereTexturePaths[textureKey]
 			else
 				values.bartexture = "Ellesmere: " .. textureKey
+				values.bartexturepath = ellesmereTexturePaths[textureKey]
 			end
-			values.bartexturepath = ellesmereTexturePaths[textureKey]
+		end
+
+		if e and type(e.GetFontPath) == "function" then
+			local ok, font = pcall(e.GetFontPath)
+			if ok and type(font) == "string" then
+				values.barfont = font
+				values.columnheaderfont = font
+				values.title = values.title or {}
+				values.title.font = font
+			end
 		end
 
 		local borderStyle = shown("windows", "borderStyle")
@@ -1046,7 +1062,7 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 		local borderTexture = borderStyle == "shadow" and "Glow" or "Forever Line"
 		if borderStyle == "none" then borderSize = 0 end
 		values.background = {}
-		values.title = {}
+		values.title = values.title or {}
 		if borderColor then
 			values.background.bordercolor = borderColor
 			values.title.bordercolor = borderColor
@@ -1111,7 +1127,7 @@ Skada:AddLoadableModule("Themes", "Adds a set of standard theme presets to Skada
 
 		local accent = values.columnheadertextcolor
 		local sig = table.concat({
-			tostring(values.bartexture), tostring(values.bartexturepath), tostring(borderStyle), tostring(borderSize),
+			tostring(values.bartexture), tostring(values.bartexturepath), tostring(values.barfont), tostring(borderStyle), tostring(borderSize),
 			tostring(borderColor and borderColor.r), tostring(borderColor and borderColor.g), tostring(borderColor and borderColor.b),
 			tostring(values.iconshape), tostring(values.iconcrop), tostring(accent and accent.r),
 			tostring(accent and accent.g), tostring(accent and accent.b), tostring(dark),
