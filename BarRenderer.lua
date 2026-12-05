@@ -1228,11 +1228,6 @@ local function ensureInspector(frame)
 	f.titleBar:SetHeight(30)
 	f.titleBar.bg = f.titleBar:CreateTexture(nil, "BACKGROUND")
 	f.titleBar.bg:SetAllPoints()
-	f.titleIcon = f.titleBar:CreateTexture(nil, "ARTWORK")
-	f.titleIcon:SetSize(16, 16)
-	f.titleIcon:SetPoint("LEFT", f.titleBar, "LEFT", 4, 0)
-	f.titleIcon:SetTexture("Interface\\Buttons\\UI-RefreshButton")
-	f.titleIcon:SetAlpha(0.85)
 	f.kicker = f:CreateFontString(nil, "OVERLAY")
 	f.kicker:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -7)
 	f.aCard = CreateFrame("Frame", nil, f, "BackdropTemplate")
@@ -1505,12 +1500,17 @@ styleInspector = function(win, frame, p)
 		CreateColor(srgbToLinear(c1.r), srgbToLinear(c1.g), srgbToLinear(c1.b), c1.a or 1),
 		CreateColor(srgbToLinear(c2.r), srgbToLinear(c2.g), srgbToLinear(c2.b), c2.a or 1))
 	Skada:ApplyBorder(f.titleBar, p.title.bordertexture, p.title.bordercolor, p.title.borderthickness)
-	local titleTexture = frame.displayToggle and frame.displayToggle.GetNormalTexture and frame.displayToggle:GetNormalTexture()
-	f.titleIcon:SetTexture((titleTexture and titleTexture:GetTexture()) or "Interface\\Buttons\\UI-RefreshButton")
-	f.titleIcon:SetAlpha(0.85)
-	local titlePad = max((p.title.paddingleft or 10) + 14, 24)
-	f.kicker:SetFont(fontPath(p.title.font, "Cinzel"), p.title.fontsize or 13, p.title.fontflags or "")
-	f.kicker:SetTextColor(titleColor.r, titleColor.g, titleColor.b, titleColor.a or 1)
+	local titlePad = p.title.paddingleft or 10
+	local sourceTitle = frame.button and frame.button.GetFontString and frame.button:GetFontString()
+	local sourceFont = sourceTitle and sourceTitle.GetFontObject and sourceTitle:GetFontObject()
+	if sourceFont then
+		f.kicker:SetFontObject(sourceFont)
+	else
+		f.kicker:SetFont(fontPath(p.title.font, "Cinzel"), p.title.fontsize or 13, p.title.fontflags or "")
+	end
+	local tr, tg, tb, ta
+	if sourceTitle then tr, tg, tb, ta = sourceTitle:GetTextColor() end
+	f.kicker:SetTextColor(tr or titleColor.r, tg or titleColor.g, tb or titleColor.b, ta or titleColor.a or 1)
 	f.kicker:SetWidth(max(60, (f:GetWidth() or 300) - 46))
 	f.kicker:SetJustifyH(p.title.textalign or "LEFT")
 	f.kicker:ClearAllPoints()
@@ -1861,7 +1861,7 @@ refreshInspector = function(win)
 	f.name:SetText(a.label or "")
 	f.sub:SetText(inspectorSub(a))
 	f.aClear:Show()
-	f.kicker:SetText(compare and L["PINNED PLAYERS"] or L["PINNED PLAYER"])
+	f.kicker:SetText(compare and L["Player comparison"] or L["Player details"])
 	local strip = f.bStrip
 	strip:Show()
 	if b then
