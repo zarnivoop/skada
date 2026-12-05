@@ -1875,7 +1875,7 @@ refreshInspector = function(win)
 	else
 		strip.icon:Hide()
 		strip.name:SetText(L["+ Compare"])
-		strip.sub:SetText(L["Click to add"])
+		strip.sub:SetText(L["Add a player to compare"])
 		strip.clear:Hide()
 		strip:SetBackdropColor(accent.r, accent.g, accent.b, 0.02)
 		strip:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.10)
