@@ -1928,6 +1928,7 @@ refreshInspector = function(win)
 		end
 	end
 	local p = win.db
+	local colorWin = { metadata = { isspelllist = true } }
 	local barInset = p.barinset or 0
 	local rowTop = 18
 	local step = f.rowStep or 44
@@ -1977,7 +1978,7 @@ refreshInspector = function(win)
 				local bv = entry.b and entry.b.value
 				local colorData = entry.a or entry.b
 				local r, g, b = 0.55, 0.78, 0.92
-				if colorData then r, g, b = getBarColor(colorData, win, p) end
+				if colorData then r, g, b = getBarColor(colorData, colorWin, p) end
 				row.fill:SetVertexColor(r, g, b, 1)
 				if entry.a then
 					if type(av) == "number" and not issecretvalue(av) then
@@ -1996,7 +1997,7 @@ refreshInspector = function(win)
 				end
 				row.fill:Show()
 				if entry.a and entry.b then
-					local br, bg, bb = getBarColor(entry.b, win, p)
+					local br, bg, bb = getBarColor(entry.b, colorWin, p)
 					row.fillB:SetVertexColor(br, bg, bb, 1)
 					if type(bv) == "number" and not issecretvalue(bv) then
 						row.fillB:SetWidth(max(4, rowWidth * min(1, bv / maxvalue)))
@@ -2023,7 +2024,7 @@ refreshInspector = function(win)
 				end
 				row.fill:SetWidth(max(4, (max(1, (row:GetWidth() or 200) - barInset * 2)) * ratio))
 				row.fill:Show()
-				local r, g, b2, aa = getBarColor(data, win, p)
+				local r, g, b2, aa = getBarColor(data, colorWin, p)
 				row.fill:SetVertexColor(r, g, b2, aa or 1)
 			end
 			row:Show()
