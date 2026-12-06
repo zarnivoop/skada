@@ -105,7 +105,7 @@ luacheck .
 # .tools/flint/bin/forever-lint . --fail-on error
 
 rm -rf release && mkdir -p release/Skada
-rsync -a --exclude='.git' --exclude='.tools' --exclude='release' --exclude='tools' \
+rsync -a --exclude='.git' --exclude='.tools' --exclude='release' --exclude='tools' --exclude='docs' \
   --exclude='/Skada' --exclude='.github' --exclude='*.zip' \
   --exclude='.luacheckrc' --exclude='.editorconfig' --exclude='.gitignore' \
   --exclude='.pkgmeta' --exclude='.emdash.json' \
