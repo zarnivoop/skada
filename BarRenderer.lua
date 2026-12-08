@@ -2442,15 +2442,35 @@ function mod:Update(win)
 						end
 					end
 				end
-				local valueWidth = COLUMN_WIDTH
+				local rowWidth = row:GetWidth() or 0
+				local available = COLUMN_WIDTH
+				if rowWidth > 0 then
+					available = max(COLUMN_WIDTH, rowWidth - (row.iconSize or 0) - COLUMN_RIGHT_PAD - 4)
+				end
+				-- Secret values cannot be measured. Give the value the whole row
+				-- rather than the old 64px fallback, which ellipsized combat values.
+				local valueWidth = available
 				local okWidth, measured = pcall(valueColumn.GetStringWidth, valueColumn)
 				if okWidth and type(measured) == "number" and not issecretvalue(measured) and measured > 0 then
 					valueWidth = max(COLUMN_WIDTH, measured + 6)
-				end
-				local rowWidth = row:GetWidth() or 0
-				if rowWidth > 0 then
-					local available = max(COLUMN_WIDTH, rowWidth - (row.iconSize or 0) - COLUMN_RIGHT_PAD - 4)
-					valueWidth = min(valueWidth, available)
+					if valueWidth > available then
+						-- Keep the value complete in narrow single-value windows: reduce
+						-- only the value font instead of letting the font string ellipsize.
+						local font = frame._fontPath or "Fonts\\FRIZQT__.TTF"
+						local flags = frame._fontFlags or ""
+						local base = frame._fontSize or 13
+						for size = base - 1, 9, -1 do
+							valueColumn:SetFont(font, size, flags)
+							local ok2, w = pcall(valueColumn.GetStringWidth, valueColumn)
+							if ok2 and type(w) == "number" and not issecretvalue(w) then
+								if w <= available then
+									valueWidth = max(COLUMN_WIDTH, w + 6)
+									break
+								end
+							end
+						end
+						valueWidth = min(valueWidth, available)
+					end
 				end
 				valueColumn:SetWidth(valueWidth)
 				if not row._singleText then
