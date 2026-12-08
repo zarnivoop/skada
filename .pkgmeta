@@ -14,4 +14,4 @@ externals:
 
 ignore:
   - README.md
-  - docs/
+  - docs
