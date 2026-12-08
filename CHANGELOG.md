@@ -1,3 +1,9 @@
+## 2.11.1
+Single-value display fixes
+- Columns-off values keep their full text instead of being truncated
+- Narrow windows shrink the value text before clipping it
+- Reduced the addon download size by excluding development screenshots
+
 ## 2.11.0
 Player comparison and interface fixes
 - Added a pinned player comparison panel: click a player icon to compare two players side by side

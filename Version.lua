@@ -1,6 +1,16 @@
 local _, Skada = ...
 Skada.versions = {
 	{
+		id = "2.11.1",
+		title = "Skada 2.11.1",
+		message = "Single-value display fixes",
+		changes = {
+			"Columns-off values keep their full text instead of being truncated",
+			"Narrow windows shrink the value text before clipping it",
+			"Reduced the addon download size by excluding development screenshots",
+		}
+	},
+	{
 		id = "2.11.0",
 		title = "Skada 2.11.0",
 		message = "Player comparison and interface fixes",
