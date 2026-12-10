@@ -2445,7 +2445,11 @@ function mod:Update(win)
 				local rowWidth = row:GetWidth() or 0
 				local available = COLUMN_WIDTH
 				if rowWidth > 0 then
-					available = max(COLUMN_WIDTH, rowWidth - (row.iconSize or 0) - COLUMN_RIGHT_PAD - 4)
+					-- Always leave the player name a readable strip. Secret values
+					-- cannot be measured, so a full-row value would otherwise cover
+					-- the label completely.
+					local labelMin = min(120, max(48, rowWidth * 0.32))
+					available = max(COLUMN_WIDTH, rowWidth - (row.iconSize or 0) - COLUMN_RIGHT_PAD - labelMin - 4)
 				end
 				-- Secret values cannot be measured. Give the value the whole row
 				-- rather than the old 64px fallback, which ellipsized combat values.
