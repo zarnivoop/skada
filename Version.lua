@@ -1,6 +1,15 @@
 local _, Skada = ...
 Skada.versions = {
 	{
+		id = "2.11.2",
+		title = "Skada 2.11.2",
+		message = "Player label and value display fixes",
+		changes = {
+			"Player names stay visible in single-value rows during and after combat",
+			"Combined values shrink before clipping instead of hiding the player name",
+		}
+	},
+	{
 		id = "2.11.1",
 		title = "Skada 2.11.1",
 		message = "Single-value display fixes",

@@ -1,3 +1,8 @@
+## 2.11.2
+Player label and value display fixes
+- Player names stay visible in single-value rows during and after combat
+- Combined values shrink before clipping instead of hiding the player name
+
 ## 2.11.1
 Single-value display fixes
 - Columns-off values keep their full text instead of being truncated
