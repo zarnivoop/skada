@@ -419,14 +419,25 @@ end
 ]]
 SecretHelper.secretDetectionCache = {
 	frame = 0,
-	results = {}
+	results = {},
+	tables = {},
+	valueKeys = {}
 }
 
 --[[
 	Detect secrets with per-frame caching
-	This prevents multiple modules from scanning the same data in one update cycle
+	This prevents multiple modules from scanning the same data in one update cycle.
+	A cached result is only reused for the same data table and value key: the
+	cache key (mode type + session type) can match two different views in one
+	frame, e.g. Total and a past fight, or a plain snapshot and the fresh
+	in-combat view after the native cache was invalidated by an event.
 ]]
 function SecretHelper:DetectSecretsCached(cacheKey, dataTable, valueKey)
+	-- A secret table cannot be compared or kept as a cache entry.
+	if type(dataTable) ~= "table" or issecretvalue(dataTable) then
+		return self:DetectSecrets(dataTable, valueKey)
+	end
+
 	local currentFrame = GetTime()
 	local cache = self.secretDetectionCache
 
@@ -434,10 +445,14 @@ function SecretHelper:DetectSecretsCached(cacheKey, dataTable, valueKey)
 	if currentFrame ~= cache.frame then
 		cache.frame = currentFrame
 		wipe(cache.results)
+		wipe(cache.tables)
+		wipe(cache.valueKeys)
 	end
 
-	-- Return cached result if available
-	if cache.results[cacheKey] ~= nil then
+	-- Return cached result if it was computed for this same data
+	if cache.results[cacheKey] ~= nil
+		and rawequal(cache.tables[cacheKey], dataTable)
+		and cache.valueKeys[cacheKey] == valueKey then
 		return cache.results[cacheKey]
 	end
 
@@ -446,5 +461,7 @@ function SecretHelper:DetectSecretsCached(cacheKey, dataTable, valueKey)
 
 	-- Cache the result
 	cache.results[cacheKey] = hasSecrets
+	cache.tables[cacheKey] = dataTable
+	cache.valueKeys[cacheKey] = valueKey
 	return hasSecrets
 end
